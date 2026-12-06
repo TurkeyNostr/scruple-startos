@@ -1,7 +1,27 @@
+import { i18n } from './i18n'
 import { sdk } from './sdk'
+import { uiPort } from './utils'
 
-// This package exposes no network interfaces, so it returns an empty list. To
-// add one, bind a port with a host (e.g. `sdk.MultiHost.of(...)`), create an
-// interface with `sdk.createInterface`, export it, and return its receipt(s)
-// here. See start-technologies/projects/start-sdk/docs/src/interfaces.md.
-export const setInterfaces = sdk.setupInterfaces(async () => [])
+export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
+  const multi = sdk.MultiHost.of(effects, 'ui')
+  const origin = await multi.bindPort(uiPort, {
+    protocol: 'http',
+    preferredExternalPort: 6901,
+  })
+
+  const ui = sdk.createInterface(effects, {
+    name: i18n('Scruple GUI'),
+    id: 'ui',
+    description: i18n(
+      'The Scruple desktop wallet GUI, streamed to your browser',
+    ),
+    type: 'ui',
+    masked: false,
+    schemeOverride: null,
+    username: null,
+    path: '',
+    query: {},
+  })
+
+  return [await origin.export([ui])]
+})

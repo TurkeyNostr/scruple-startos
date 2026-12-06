@@ -6,6 +6,8 @@ const dict = {
   'Web Interface': 1,
   'The web interface is ready': 2,
   'The web interface is not ready': 3,
+  'Scruple GUI': 4,
+  'The Scruple desktop wallet GUI, streamed to your browser': 5,
 } as const
 
 /**
