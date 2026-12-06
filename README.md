@@ -7,7 +7,7 @@
 
 StartOS service package for [Scruple (XSL)](https://github.com/scruple-money/scruple) — a minimalist, post-quantum, CPU-mineable UTXO cryptocurrency.
 
-> **Status: work in progress.** The service image builds (x86_64); CI produces a downloadable `scruple_x86_64.s9pk` artifact on every run. Wallet actions and the arm64 cross-compile are next.
+> **Status: work in progress.** The service image builds for x86_64 and arm64 (cross-compiled); CI produces downloadable `scruple_x86_64.s9pk` / `scruple_aarch64.s9pk` artifacts on every run. Wallet actions are implemented (see below).
 
 ## Table of Contents
 
@@ -43,13 +43,18 @@ One LAN interface serving the noVNC web client (the GUI); P2P port for chain syn
 
 ## Installation and First-Run Flow
 
-First run initializes the node on mainnet (config-selectable testnet/devnet). The wallet will be created via a package action that shows the 24-word mnemonic exactly once. (Wallet actions not yet implemented.)
+First run initializes the node on mainnet (config-selectable testnet/devnet). Create the wallet with the **Create Wallet** action: it shows the 24-word recovery phrase exactly once and encrypts the wallet at rest — encryption is always on. The same wallet appears in the streamed GUI's wallet list as "default".
 
 ## Actions
 
 - **Configure Node** — set chain network and storage mode (full archive / prune / txindex). Saving restarts the node with the new flags.
+- **Create Wallet** — create a new HD wallet for the selected network, encrypted at rest; shows the recovery phrase once.
+- **Recover Wallet** — recreate the default wallet from a 24-word recovery phrase.
+- **Send XSL** — build, sign, and broadcast a transaction (amount, Send Max, optional fast broadcast).
+- **Wallet Balance** — mature / immature / pending balances of the default wallet.
+- **List Addresses** — all addresses stored in the default wallet.
 
-**Planned:** `create-wallet` (mnemonic shown once, encrypted at rest), `recover-wallet`, `get-address`, `balance`, `send`.
+The wallet passphrase is chosen in Create/Recover and stored by StartOS so the other actions work without retyping it. It is never in argv, config files, or backups.
 
 ## Tasks
 
@@ -61,14 +66,14 @@ Web interface reachability (the noVNC port). RPC + sync-progress checks planned.
 
 ## Backups and Restore
 
-Package backups include the node data and (once implemented) the encrypted `wallet.json`. **The mnemonic is the only real backup** — a backup without a remembered passphrase cannot recover an encrypted wallet.
+Package backups include the node data and the encrypted `wallet.json`, but deliberately **exclude** the stored wallet passphrase — a backup that could decrypt the wallet would defeat its at-rest encryption. **The mnemonic is the only real backup.**
 
 ## Limitations and Differences
 
 - Scruple is brand-new, unaudited alpha software (protocol v0.0.2). The crypto-critical dependencies (`sqisign-rs`, `randomx-rs`) have no known audits; SQIsign is a NIST Round-3 candidate, not a finalized standard. One DNS seed, one author, near-zero peer network.
 - Treat it as experimental. Coffee-money amounts only.
 - The GUI is streamed (a desktop in a browser tab), not a native web app — expect VNC-like feel and bandwidth usage.
-- x86_64 only for now.
+- The package manages one default wallet per network; the streamed GUI can create additional wallets.
 
 ## Acknowledgements
 
