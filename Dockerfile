@@ -19,8 +19,9 @@ RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
 WORKDIR /src
-# scruple-gui links the scruple crate (node+wallet+miner); one build gets both.
-RUN cargo build --release -p scruple-gui
+# scruple-gui links the scruple crate (node+wallet+miner); the scruple CLI
+# (wallet actions, RPC tooling) comes from the same workspace.
+RUN cargo build --release -p scruple-gui -p scruple
 
 # ---- runtime stage ---------------------------------------------------------
 FROM debian:bookworm-slim
@@ -35,8 +36,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && useradd --create-home --uid 1000 scruple
 
 COPY --from=build /src/target/release/scruple-gui /usr/local/bin/scruple-gui
+COPY --from=build /src/target/release/scruple /usr/local/bin/scruple
 COPY docker_entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple
 
 USER scruple
 WORKDIR /data
