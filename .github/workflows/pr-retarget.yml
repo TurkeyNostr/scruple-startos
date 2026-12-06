@@ -14,4 +14,3 @@ jobs:
     permissions:
       contents: read
     uses: Start9Labs/start-technologies/.github/workflows/build.yml@master
-    runs-on: ubuntu-latest
