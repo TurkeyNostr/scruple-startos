@@ -32,6 +32,13 @@ sleep 1
 x11vnc -display :0 -forever -shared -nopw -quiet -xkb &
 websockify --web /usr/share/novnc 6901 localhost:5900 &
 
+# LAN mining gateway: allowlisted RPC proxy (templates/blocks/info only).
+# Listens always so the StartOS interface stays reachable; it self-gates on
+# SCRUPLE_LAN_POOL and explains itself when disabled. The node's .cookie is
+# injected server-side and never handed to LAN miners.
+SCRUPLE_COOKIE_PATH="$DATA_DIR/.cookie" \
+  python3 /usr/local/bin/scruple-pool-proxy.py &
+
 # Hand the foreground PID to the supervisor: if the GUI dies, the container
 # restarts and the x11vnc/websockify children with it.
 export LIBGL_ALWAYS_SOFTWARE=1

@@ -66,6 +66,28 @@ const dict = {
   'Show all addresses stored in the default wallet of the selected network. Works while the node is stopped; the wallet stays decrypted only in memory.': 55,
   'Addresses': 56,
   'No stored passphrase for this network. Use Create Wallet or Recover Wallet first.': 57,
+  // actions/toggleLanPool.ts + interfaces.ts
+  'LAN Mining': 58,
+  'Expose an allowlisted mining gateway on your LAN so other machines can mine against this node with the stock upstream miner. The node RPC cookie never leaves this server; LAN miners can only fetch block templates, submit found blocks, and read chain info. Saving restarts the service.': 59,
+  'Enable LAN Mining': 60,
+  'Starts a read-only mining gateway on port {port}. Off by default; see the LAN Mining Guide action for client setup.': 61,
+  'LAN Mining Enabled': 62,
+  'LAN Mining Disabled': 63,
+  'The gateway is starting. Point the upstream miner at port {port} — see the LAN Mining Guide action.': 64,
+  'LAN miners will lose access once the service restarts with the new setting.': 65,
+  'LAN Mining Gateway': 66,
+  'Mining gateway for other machines on your network. Enable it with the LAN Mining action, then run the upstream headless miner against this address.': 67,
+  // actions/lanMiningGuide.ts + main.ts
+  'LAN Mining Guide': 68,
+  'How to mine against this node from other machines on your network: enable LAN Mining, install the upstream Scruple CLI on the mining machine, and run its headless miner.': 69,
+  '1. Enable LAN Mining (see the LAN Mining action). The gateway then proxies only chain-data methods — info, block templates, and block submission — and keeps the node RPC cookie on this server.': 70,
+  '2. On any LAN machine, install the upstream Scruple CLI: download a release binary from the Scruple GitHub releases page, or build from source with cargo.': 71,
+  '3. Run the headless miner below. Each machine mines full blocks straight to the address you give it — no shares, no pool fee, no third party. Expect lumpy rewards: with 1 XSL per 5 minutes network-wide, solo luck is random.': 72,
+  'Full-Memory mode needs ~2 GB RAM per machine; drop --full-mem on small devices (uses ~256 MB).': 73,
+  'Prefer pooled rewards? A community pool (Argonpool, 1% fee) exists — but it requires their patched miner binary and trusting their accounting. This gateway is the trust-minimized alternative.': 74,
+  'Mine command (per machine)': 75,
+  'The LAN mining gateway is ready': 76,
+  'The LAN mining gateway is not ready': 77,
 } as const
 
 /**

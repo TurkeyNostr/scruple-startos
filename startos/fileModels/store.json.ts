@@ -18,6 +18,9 @@ const shape = z.looseObject({
     }),
     z.object({ selection: z.literal('txindex') }),
   ]).catch({ selection: 'full' }),
+  // LAN mining gateway (allowlisted RPC proxy for upstream's headless
+  // miner). Off by default; toggling restarts the daemon via main.ts env.
+  lanPool: z.boolean().catch(false),
 })
 
 export const storeJson = FileHelper.json(

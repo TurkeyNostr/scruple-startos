@@ -59,6 +59,7 @@ FROM debian:bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb x11vnc novnc websockify \
+      python3-minimal \
       libgl1 libegl1 libgbm1 \
       libx11-6 libxcb1 libxkbcommon0 libxkbcommon-x11-0 \
       fontconfig fonts-dejavu-core ca-certificates \
@@ -69,9 +70,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=build /out/scruple-gui /usr/local/bin/scruple-gui
 COPY --from=build /out/scruple /usr/local/bin/scruple
 COPY docker_entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple
+COPY docker/scruple-pool-proxy.py /usr/local/bin/scruple-pool-proxy.py
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple /usr/local/bin/scruple-pool-proxy.py
 
 USER scruple
 WORKDIR /data
-EXPOSE 6901
+EXPOSE 6901 18339
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

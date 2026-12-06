@@ -1,6 +1,6 @@
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { uiPort } from './utils'
+import { lanPoolPort, uiPort } from './utils'
 import { storeJson } from './fileModels/store.json'
 
 export const main = sdk.setupMain(async ({ effects }) => {
@@ -9,10 +9,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // Read node options reactively: saving the Configure Node action restarts
   // the daemon with the new flags. Storage mode translates to entrypoint flags.
   const options = (await storeJson
-    .read((s) => ({ network: s.network, mode: s.mode }))
+    .read((s) => ({ network: s.network, mode: s.mode, lanPool: s.lanPool }))
     .const(effects)) ?? {
     network: 'mainnet' as const,
     mode: { selection: 'full' as const },
+    lanPool: false,
   }
 
   return sdk.Daemons.of(effects).addDaemon('gui', {
@@ -35,17 +36,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
         SCRUPLE_PRUNE_BLOCKS: String(
           options.mode.selection === 'prune' ? options.mode.blocks : '',
         ),
+        SCRUPLE_LAN_POOL: options.lanPool ? '1' : '0',
       },
     },
-    // The daemon serves the noVNC web client on uiPort; if the port answers,
-    // Xvfb, x11vnc, websockify, and scruple-gui are all up.
+    // The daemon serves the noVNC web client on uiPort, and the LAN mining
+    // gateway listens on lanPoolPort (it answers even when disabled, with an
+    // explanation). If both ports answer, the whole stack is up.
     ready: {
       display: i18n('Web Interface'),
       fn: () =>
-        sdk.healthCheck.checkPortListening(effects, uiPort, {
-          successMessage: i18n('The web interface is ready'),
-          errorMessage: i18n('The web interface is not ready'),
-        }),
+        // Pool gateway first (it must always listen), then the web UI — the
+        // UI check's result is the one reported.
+        sdk.healthCheck
+          .checkPortListening(effects, lanPoolPort, {
+            successMessage: i18n('The LAN mining gateway is ready'),
+            errorMessage: i18n('The LAN mining gateway is not ready'),
+          })
+          .then(() =>
+            sdk.healthCheck.checkPortListening(effects, uiPort, {
+              successMessage: i18n('The web interface is ready'),
+              errorMessage: i18n('The web interface is not ready'),
+            }),
+          ),
     },
     requires: [],
   })

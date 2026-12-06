@@ -22,6 +22,7 @@ A single container image built from the upstream Scruple source at a pinned comm
 1. `scruple-gui` under Xvfb + noVNC/websockify — the real desktop wallet GUI (embedded full node + wallet + miner), streamed to your browser via StartOS's LAN interface
 2. The `scruple` CLI — the engine for the wallet actions (create / recover / send)
 3. Storage mode: full archive (default), prune, or transaction index — configurable via the **Configure Node** action; network mainnet/testnet/devnet with per-network data directories
+4. A LAN mining gateway (port 18339): an allowlisted JSON-RPC proxy so other machines can mine against this node with the stock upstream `scruple mine --continuous` client. Off by default; the node RPC cookie never leaves the server.
 
 ARM64 support requires a native cross-compile of the RandomX C++ and SQIsign bindings; QEMU-emulated builds are not viable (rustc segfaults). Planned as a dedicated pass.
 
@@ -53,8 +54,16 @@ First run initializes the node on mainnet (config-selectable testnet/devnet). Cr
 - **Send XSL** — build, sign, and broadcast a transaction (amount, Send Max, optional fast broadcast).
 - **Wallet Balance** — mature / immature / pending balances of the default wallet.
 - **List Addresses** — all addresses stored in the default wallet.
+- **LAN Mining** — enable/disable the LAN mining gateway (off by default).
+- **LAN Mining Guide** — client setup instructions and the exact mine command.
 
 The wallet passphrase is chosen in Create/Recover and stored by StartOS so the other actions work without retyping it. It is never in argv, config files, or backups.
+
+## LAN Mining
+
+The gateway (port 18339) is an **allowlist proxy**: LAN miners may only call `info`, `get_block_template`, and `submit_block`; the node's `.cookie` is injected server-side and never handed out. Payout addresses are chosen per miner (`--to`), rewards go straight to the miner's own wallet — solo pass-through, no shares, no fees, no third party. Requires only the stock upstream CLI on the mining machines (no patched binaries).
+
+For pooled/smoothed rewards a community pool exists (Argonpool, 1% fee) — note it requires their patched miner build.
 
 ## Tasks
 

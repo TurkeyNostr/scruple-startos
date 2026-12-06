@@ -4,6 +4,10 @@ import { sdk } from './sdk'
 // health-checks it, and interfaces.ts binds it to the LAN.
 export const uiPort = 6901
 
+// lanPoolPort is the LAN mining gateway (allowlisted RPC proxy for the
+// upstream headless miner). Fixed port so the StartOS interface can bind it.
+export const lanPoolPort = 18339
+
 // ---- path + exec helpers shared by the wallet actions ----------------------
 
 export const networks = ['mainnet', 'testnet', 'devnet'] as const
