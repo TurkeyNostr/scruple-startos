@@ -14,7 +14,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 ENV PATH=/root/.cargo/bin:$PATH
 
 # Pin upstream source to a known commit; never build a moving HEAD.
-ARG SCRUPLE_REF=bcfbfa4a721fc7149b3f1bb78699e5bd4e9b71b7
+ARG SCRUPLE_REF=c2994e35f574f8aa683f576039eb09c662ca597a
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
