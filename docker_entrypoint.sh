@@ -16,15 +16,34 @@ set -eu
 DATA_DIR="/data/$SCRUPLE_NETWORK"
 mkdir -p "$DATA_DIR"
 
+DROP=""
 if [ "$(id -u)" = "0" ]; then
   # Non-recursive chowns: contents are created by the scruple user and keep
   # their ownership; only the mount root and network dir need fixing.
   chown scruple:scruple /data "$DATA_DIR"
   DROP="runuser -u scruple --"
-else
-  # Fallback if the image ever runs unprivileged again.
-  DROP=""
 fi
+
+# StartOS re-runs this entrypoint in the SAME container after a daemon crash,
+# and the previous attempt's children survive it — stale listeners on
+# 5900/6901/18339 then break every restart ("Address already in use"), as does
+# a leftover X lock ("Server is already active for display 0"). Kill them.
+for PROC in Xvfb x11vnc websockify scruple-pool-proxy python3; do
+  pkill -f "$PROC" 2>/dev/null || true
+done
+sleep 1
+for PROC in Xvfb x11vnc websockify scruple-pool-proxy python3; do
+  pkill -9 -f "$PROC" 2>/dev/null || true
+done
+
+# Xvfb only auto-creates /tmp/.X11-unix as root; an unprivileged Xvfb (ours)
+# needs it to pre-exist with permissive perms. Clear any stale lock/socket too.
+rm -f /tmp/.X0-lock /tmp/.X1-lock /tmp/.X11-unix/X0 /tmp/.X11-unix/X1
+mkdir -p /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
+
+# The GUI is a real X11 client — it must look at the virtual display.
+export DISPLAY=:0
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
 # upstream; full is the default.
@@ -54,7 +73,18 @@ $DROP websockify --web /usr/share/novnc 6901 localhost:5900 &
 $DROP env SCRUPLE_COOKIE_PATH="$DATA_DIR/.cookie" \
   python3 /usr/local/bin/scruple-pool-proxy.py &
 
-# Hand the foreground PID to the supervisor: if the GUI dies, the container
-# restarts and the x11vnc/websockify children with it.
+# No exec: the shell stays as supervisor so that when StartOS stops/restarts
+# the daemon, the trap tears down the background children too — otherwise
+# they orphan and hold their ports on the next start.
 export LIBGL_ALWAYS_SOFTWARE=1
-exec $DROP scruple-gui "$@"
+cleanup() {
+  trap - EXIT INT TERM
+  kill $(jobs -p) 2>/dev/null || true
+  sleep 1
+  kill -9 $(jobs -p) 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+$DROP scruple-gui "$@" &
+GUI_PID=$!
+wait "$GUI_PID" || exit $?
