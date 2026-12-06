@@ -1,7 +1,8 @@
-# arm target disabled until the Dockerfile cross-compiles to aarch64 natively —
-# QEMU-emulated rustc segfaults (and RandomX C++ under emulation would take hours).
-# Re-add 'arm' once the cross-compile pass lands; manifest arch already lists x86_64 only.
-TARGETS := x86
+# arm cross-compile lives in the Dockerfile: the build stage runs natively on
+# the runner (--platform=$BUILDPLATFORM) with the Debian aarch64 GNU toolchain,
+# so QEMU never executes rustc. arm64 runtime deps install in the arm64 final
+# stage (light apt work under QEMU, no compilation).
+TARGETS := x86 arm
 ARCHES := x86 arm
 # overrides to s9pk.mk must precede the include statement
 include node_modules/@start9labs/start-sdk/s9pk.mk

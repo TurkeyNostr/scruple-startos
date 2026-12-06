@@ -13,12 +13,12 @@ export const manifest = setupManifest({
   // Node chainstate + .cookie + encrypted wallet.json; mounted at /data.
   volumes: ['main'],
   // Built from the root Dockerfile (upstream source, pinned commit).
-  // aarch64 added after the x86_64 image proves out — RandomX C++ cross-compile
-  // is the hard part and gets its own pass.
+  // amd64: native build. aarch64: native-runner cross-compile via the Debian
+  // aarch64 GNU toolchain (QEMU never runs rustc — it segfaults emulated).
   images: {
     main: {
       source: { dockerBuild: {} },
-      arch: ['x86_64'],
+      arch: ['x86_64', 'aarch64'],
     },
   },
 })
