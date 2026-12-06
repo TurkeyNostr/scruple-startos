@@ -27,13 +27,26 @@ fi
 # StartOS re-runs this entrypoint in the SAME container after a daemon crash,
 # and the previous attempt's children survive it — stale listeners on
 # 5900/6901/18339 then break every restart ("Address already in use"), as does
-# a leftover X lock ("Server is already active for display 0"). Kill them.
-for PROC in Xvfb x11vnc websockify scruple-pool-proxy python3; do
-  pkill -f "$PROC" 2>/dev/null || true
+# a leftover X lock ("Server is already active for display 0").
+# NOTE: pkill/procps is NOT in debian:bookworm-slim — scan /proc directly.
+for D in /proc/[0-9]*; do
+  [ "$(basename "$D")" = "$$" ] && continue
+  CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
+  case "$CMD" in
+    *Xvfb*|*x11vnc*|*websockify*|*scruple-pool-proxy*|*python3*)
+      kill "${D#/proc/}" 2>/dev/null || true
+      ;;
+  esac
 done
 sleep 1
-for PROC in Xvfb x11vnc websockify scruple-pool-proxy python3; do
-  pkill -9 -f "$PROC" 2>/dev/null || true
+for D in /proc/[0-9]*; do
+  [ "$(basename "$D")" = "$$" ] && continue
+  CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
+  case "$CMD" in
+    *Xvfb*|*x11vnc*|*websockify*|*scruple-pool-proxy*|*python3*)
+      kill -9 "${D#/proc/}" 2>/dev/null || true
+      ;;
+  esac
 done
 
 # Xvfb only auto-creates /tmp/.X11-unix as root; an unprivileged Xvfb (ours)

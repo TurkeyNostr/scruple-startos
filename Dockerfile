@@ -61,7 +61,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb x11vnc novnc websockify \
       python3-minimal \
       libgl1 libegl1 libgbm1 \
-      libx11-6 libxcb1 libxkbcommon0 libxkbcommon-x11-0 \
+      libx11-6 libx11-xcb1 libxcb1 libxkbcommon0 libxkbcommon-x11-0 \
+      libxcursor1 libxrandr2 libxi6 libxrender1 \
       fontconfig fonts-dejavu-core ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s /usr/share/novnc/vnc.html /usr/share/novnc/index.html \
