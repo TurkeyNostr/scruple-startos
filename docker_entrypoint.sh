@@ -23,6 +23,11 @@ if [ "$(id -u)" = "0" ]; then
   chown scruple:scruple /data "$DATA_DIR"
   DROP="runuser -u scruple --"
 fi
+# The GUI lists wallets from <data-dir>/wallets and SILENTLY shows an empty
+  # list if the dir is missing or unreadable (upstream wallet_store.rs swallows
+  # the read_dir error). Guarantee it exists and is owned by the GUI user.
+  mkdir -p "$DATA_DIR/wallets"
+  [ "$(id -u)" = "0" ] && chown scruple:scruple "$DATA_DIR/wallets"
 
 # StartOS re-runs this entrypoint in the SAME container after a daemon crash,
 # and the previous attempt's children survive it — stale listeners on
@@ -72,11 +77,22 @@ case "$SCRUPLE_MODE" in
 esac
 
 # Virtual display. Software GL only — there is no GPU on a Start9 box.
-$DROP Xvfb :0 -screen 0 1280x800x24 -nolisten tcp &
+# -xkbdir pins the keymap source; without xkbcomp/rules the X server can end
+# up with a fallback keymap where clicks work but keystrokes die.
+$DROP Xvfb :0 -screen 0 1280x800x24 -nolisten tcp -xkbdir /usr/share/X11/xkb &
 sleep 1
 
+# [diag] one-shot XKB + wallet-dir state, readable in the StartOS service log.
+echo "[diag] xkbcomp: $(command -v xkbcomp || echo MISSING)"
+echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
+$DROP setxkbmap -print 2>&1 | head -4 || true
+echo "[diag] wallets dir:"
+ls -la "$DATA_DIR/wallets" 2>&1 || true
+
 # VNC server on the virtual display, then a websocket bridge for the browser.
-$DROP x11vnc -display :0 -forever -shared -nopw -quiet -xkb &
+# No -xkb: raw keycode mode is x11vnc's most compatible path (keysym ->
+# keycode via its own table) and doesn't depend on the X server's XKB state.
+$DROP x11vnc -display :0 -forever -shared -nopw -quiet &
 $DROP websockify --web /usr/share/novnc 6901 localhost:5900 &
 
 # LAN mining gateway: allowlisted RPC proxy (templates/blocks/info only).
