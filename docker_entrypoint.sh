@@ -89,6 +89,12 @@ $DROP setxkbmap -print 2>&1 | head -4 || true
 echo "[diag] wallets dir:"
 ls -la "$DATA_DIR/wallets" 2>&1 || true
 
+# Window manager: X11 delivers keyboard input only to the window with INPUT
+# FOCUS, and assigning focus is a WM's job. Without one, clicks work (pointer
+# events need no focus) but every keystroke is lost — regardless of XKB state.
+# openbox auto-focuses the single GUI window. No config needed for a kiosk.
+$DROP openbox &
+
 # VNC server on the virtual display, then a websocket bridge for the browser.
 # No -xkb: raw keycode mode is x11vnc's most compatible path (keysym ->
 # keycode via its own table) and doesn't depend on the X server's XKB state.
