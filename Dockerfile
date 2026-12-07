@@ -77,6 +77,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Clipboard API is never involved) and the session is password-protected.
 # The deb's Depends pull x11-xkb-utils, xkb-data, xauth, procps, ssl-cert and
 # the perl config stack automatically.
+# NOTE: the Xvnc binary does NOT read kasmvnc.yaml — that's the perl
+# kasmvncserver wrapper's job. We launch Xkasmvnc directly (entrypoint is the
+# supervisor), so every non-default setting is passed as a CLI flag there.
 RUN curl -fL -o /tmp/kasmvnc.deb \
       "https://github.com/kasmtech/KasmVNC/releases/download/v1.5.2/kasmvncserver_debian_bookworm_1.5.2_${TARGETARCH}.deb" \
     && apt-get update && apt-get install -y --no-install-recommends /tmp/kasmvnc.deb \
@@ -86,7 +89,6 @@ COPY --from=build /out/scruple-gui /usr/local/bin/scruple-gui
 COPY --from=build /out/scruple /usr/local/bin/scruple
 COPY docker_entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY docker/scruple-pool-proxy.py /usr/local/bin/scruple-pool-proxy.py
-COPY docker/kasmvnc.yaml /etc/kasmvnc/kasmvnc.yaml
 RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple /usr/local/bin/scruple-pool-proxy.py
 
 # Container starts as root BY DESIGN: StartOS mounts volume roots root-owned,

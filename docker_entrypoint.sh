@@ -99,11 +99,21 @@ case "$SCRUPLE_MODE" in
 esac
 
 # KasmVNC: this IS the X server (Xvnc fork) — no separate Xvfb, x11vnc or
-# websockify. It serves its own streaming web client on 6901 (config in
-# /etc/kasmvnc/kasmvnc.yaml) with two-way clipboard sync and a login prompt.
+# websockify. It serves its own streaming web client with two-way clipboard
+# sync and a login prompt. Every non-default setting is a CLI flag because
+# Xvnc does not read kasmvnc.yaml (that's the perl wrapper's job):
+#   -UseIPv6 0       MANDATORY: KasmVNC 1.5.2 gives each WebsocketListener an
+#                    abstract unix socket named "KasmVNCSock<PID>"; with both
+#                    families bound, the second listener's bind collides and
+#                    the server dies with "failed to bind socket: Address
+#                    already in use" — on any machine, even with defaults.
+#   -SendPrimary 1   highlight-to-copy: the X PRIMARY selection (mouse
+#                    selection) is pushed to the browser clipboard panel too.
+#   -interface/-websocketPort: serve the LAN on the StartOS UI port 6901.
 # -xkbdir pins the keymap source (same reason as the old Xvfb flags).
 $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
-  -rfbport 5900 -nolisten tcp -xkbdir /usr/share/X11/xkb &
+  -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
+  -nolisten tcp -xkbdir /usr/share/X11/xkb &
 sleep 1
 
 # [diag] one-shot state, readable in the StartOS service log.
