@@ -38,7 +38,7 @@
 
 A single container image built from the upstream source, running:
 
-1. `scruple-gui` under Xvfb + openbox + x11vnc + websockify/noVNC — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface
+1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface. The web session is password-protected (login is printed to the service log on every start, under `[diag]`) and syncs the clipboard in both directions — highlight text in the GUI and it lands in your browser clipboard.
 2. The `scruple` CLI — available inside the container (the GUI embeds the same engine)
 3. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining))
 
@@ -80,7 +80,7 @@ The gateway is an **allowlist proxy**: LAN miners may only call `info`, `get_blo
 
 ## Health Checks
 
-The service reports ready when both the noVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer.
+The service reports ready when both the KasmVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer. The web UI login (`scruple` / generated password) is printed to the service log under `[diag]` on every start and stored at `webui-credentials.txt` on the package volume.
 
 ## Backups & Restore
 
@@ -100,8 +100,7 @@ This package stands on the work of others — thank you:
 - **[Scruple](https://github.com/scruple-money/scruple)** — the coin, the node, the CLI, and the desktop GUI this package wraps. All heavy lifting is theirs.
 - **[RandomX](https://github.com/tevador/RandomX)** (tevador) — the proof-of-work; used via `randomx-rs` bindings over its C++ implementation.
 - **[SQIsign](https://github.com/PQClean/sqisign)** — the NIST post-quantum signature scheme; used via the `sqisign-rs` bindings.
-- **[noVNC](https://github.com/novnc/noVNC)** + **[websockify](https://github.com/novnc/websockify)** — browser VNC client and websocket bridge that stream the GUI.
-- **[x11vnc](https://github.com/LibVNC/x11vnc)** and **[Xvfb](https://x.org/releases/X11R7.6/doc/man/man1/Xvfb.1.xhtml)** — headless X display and VNC server underneath noVNC.
+- **[KasmVNC](https://github.com/kasmtech/KasmVNC)** — the X server and websocket streaming client that put the GUI in your browser (clipboard sync, session auth).
 - **[Start9](https://start9.com)** — the StartOS platform, [`@start9labs/start-sdk`](https://github.com/Start9Labs/start-technologies), and the shared packaging CI workflows this package's scaffold and pipeline are built from.
 - **[Debian](https://www.debian.org/)** and the **Rust** ecosystem — the base image and toolchain.
 

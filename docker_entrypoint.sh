@@ -1,7 +1,8 @@
 #!/bin/sh
-# StartOS entrypoint: virtual X display + noVNC web client + the real GUI.
-# The GUI embeds the full node, wallet, and miner, so this one process is the
-# entire service. RPC stays bound to loopback; the cookie lands in the data dir.
+# StartOS entrypoint: KasmVNC (X server + websocket streaming client) + the
+# real GUI. The GUI embeds the full node, wallet, and miner, so this one
+# process is the entire service. RPC stays bound to loopback; the cookie
+# lands in the data dir.
 #
 # Runs as root: StartOS mounts volume roots root-owned, so /data setup must
 # happen here; every long-running process drops to the unprivileged `scruple`
@@ -38,7 +39,7 @@ for D in /proc/[0-9]*; do
   [ "$(basename "$D")" = "$$" ] && continue
   CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
   case "$CMD" in
-    *Xvfb*|*x11vnc*|*websockify*|*scruple-pool-proxy*|*python3*)
+    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*)
       kill "${D#/proc/}" 2>/dev/null || true
       ;;
   esac
@@ -48,7 +49,7 @@ for D in /proc/[0-9]*; do
   [ "$(basename "$D")" = "$$" ] && continue
   CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
   case "$CMD" in
-    *Xvfb*|*x11vnc*|*websockify*|*scruple-pool-proxy*|*python3*)
+    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*)
       kill -9 "${D#/proc/}" 2>/dev/null || true
       ;;
   esac
@@ -63,6 +64,27 @@ chmod 1777 /tmp/.X11-unix
 # The GUI is a real X11 client — it must look at the virtual display.
 export DISPLAY=:0
 
+# Web UI credentials (KasmVNC login): generated ONCE, stored on the persistent
+# volume so restarts keep the same login, and surfaced in the [diag] block
+# below so the owner can read them from the StartOS service log. The hash
+# lives in the scruple user's ~/.kasmpasswd inside the container image.
+CRED_FILE="$DATA_DIR/webui-credentials.txt"
+if [ ! -f "$CRED_FILE" ]; then
+  {
+    printf 'Scruple web UI login (KasmVNC)\n'
+    printf 'user: scruple\n'
+    printf 'password: '
+    tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16
+    printf '\n'
+  } > "$CRED_FILE"
+fi
+[ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE"
+WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
+# kasmvncpasswd prompts Password/Verify on the tty; with a pipe on stdin it
+# reads both from stdin, so this stays fully non-interactive.
+printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
+  | $DROP kasmvncpasswd -u scruple -w
+
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
 # upstream; full is the default.
 set -- --network "$SCRUPLE_NETWORK" --data-dir "$DATA_DIR" --rpc 127.0.0.1:18332
@@ -76,16 +98,19 @@ case "$SCRUPLE_MODE" in
     ;;
 esac
 
-# Virtual display. Software GL only — there is no GPU on a Start9 box.
-# -xkbdir pins the keymap source; without xkbcomp/rules the X server can end
-# up with a fallback keymap where clicks work but keystrokes die.
-$DROP Xvfb :0 -screen 0 1280x800x24 -nolisten tcp -xkbdir /usr/share/X11/xkb &
+# KasmVNC: this IS the X server (Xvnc fork) — no separate Xvfb, x11vnc or
+# websockify. It serves its own streaming web client on 6901 (config in
+# /etc/kasmvnc/kasmvnc.yaml) with two-way clipboard sync and a login prompt.
+# -xkbdir pins the keymap source (same reason as the old Xvfb flags).
+$DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
+  -rfbport 5900 -nolisten tcp -xkbdir /usr/share/X11/xkb &
 sleep 1
 
-# [diag] one-shot XKB + wallet-dir state, readable in the StartOS service log.
+# [diag] one-shot state, readable in the StartOS service log.
 echo "[diag] xkbcomp: $(command -v xkbcomp || echo MISSING)"
 echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
 $DROP setxkbmap -print 2>&1 | head -4 || true
+echo "[diag] webui login: user=scruple password=$WEBUI_PASS (file: $CRED_FILE)"
 echo "[diag] wallets dir:"
 ls -la "$DATA_DIR/wallets" 2>&1 || true
 
@@ -94,12 +119,6 @@ ls -la "$DATA_DIR/wallets" 2>&1 || true
 # events need no focus) but every keystroke is lost — regardless of XKB state.
 # openbox auto-focuses the single GUI window. No config needed for a kiosk.
 $DROP openbox &
-
-# VNC server on the virtual display, then a websocket bridge for the browser.
-# No -xkb: raw keycode mode is x11vnc's most compatible path (keysym ->
-# keycode via its own table) and doesn't depend on the X server's XKB state.
-$DROP x11vnc -display :0 -forever -shared -nopw -quiet &
-$DROP websockify --web /usr/share/novnc 6901 localhost:5900 &
 
 # LAN mining gateway: allowlisted RPC proxy (templates/blocks/info only).
 # Listens always so the StartOS interface stays reachable; it self-gates on

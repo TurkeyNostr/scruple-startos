@@ -39,7 +39,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         SCRUPLE_LAN_POOL: options.lanPool ? '1' : '0',
       },
     },
-    // The daemon serves the noVNC web client on uiPort, and the LAN mining
+    // The daemon serves the KasmVNC web client on uiPort, and the LAN mining
     // gateway listens on lanPoolPort (it answers even when disabled, with an
     // explanation). If both ports answer, the whole stack is up.
     ready: {

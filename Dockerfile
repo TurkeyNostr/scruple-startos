@@ -57,22 +57,36 @@ RUN set -eux; \
 # ---- runtime stage (per-target image, built by buildx) ---------------------
 FROM debian:bookworm-slim
 
+ARG TARGETARCH
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      xvfb x11vnc novnc websockify \
+      ca-certificates curl \
       python3-minimal \
       libgl1 libegl1 libgbm1 \
       libx11-6 libx11-xcb1 libxcb1 libxkbcommon0 libxkbcommon-x11-0 \
       libxcursor1 libxrandr2 libxi6 libxrender1 \
-      xkb-data x11-xkb-utils openbox \
-      fontconfig fonts-dejavu-core ca-certificates \
+      openbox \
+      fontconfig fonts-dejavu-core xfonts-base \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -s /usr/share/novnc/vnc.html /usr/share/novnc/index.html \
     && useradd --create-home --uid 1000 scruple
+
+# KasmVNC 1.5.2: a full X server (Xkasmvnc) with an integrated websocket
+# streaming client. Replaces the Xvfb + x11vnc + websockify + noVNC stack and
+# fixes both web-UI papercuts at once: the browser client syncs the clipboard
+# in BOTH directions (over plain http, no secure-origin requirement — the
+# Clipboard API is never involved) and the session is password-protected.
+# The deb's Depends pull x11-xkb-utils, xkb-data, xauth, procps, ssl-cert and
+# the perl config stack automatically.
+RUN curl -fL -o /tmp/kasmvnc.deb \
+      "https://github.com/kasmtech/KasmVNC/releases/download/v1.5.2/kasmvncserver_debian_bookworm_1.5.2_${TARGETARCH}.deb" \
+    && apt-get update && apt-get install -y --no-install-recommends /tmp/kasmvnc.deb \
+    && rm -rf /var/lib/apt/lists/* /tmp/kasmvnc.deb
 
 COPY --from=build /out/scruple-gui /usr/local/bin/scruple-gui
 COPY --from=build /out/scruple /usr/local/bin/scruple
 COPY docker_entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY docker/scruple-pool-proxy.py /usr/local/bin/scruple-pool-proxy.py
+COPY docker/kasmvnc.yaml /etc/kasmvnc/kasmvnc.yaml
 RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple /usr/local/bin/scruple-pool-proxy.py
 
 # Container starts as root BY DESIGN: StartOS mounts volume roots root-owned,
