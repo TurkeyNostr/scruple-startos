@@ -64,15 +64,36 @@ chmod 1777 /tmp/.X11-unix
 # The GUI is a real X11 client — it must look at the virtual display.
 export DISPLAY=:0
 
-# Web UI credentials (KasmVNC login): generated ONCE, stored on the persistent
-# volume so restarts keep the same login, and surfaced in the [diag] block
-# below so the owner can read them from the StartOS service log. The hash
-# lives in the scruple user's ~/.kasmpasswd inside the container image.
+# Web UI credentials (KasmVNC login). Priority:
+#   1. A password set in the Config tab (env) wins and is persisted — so the
+#      login the user chose survives re-syncs and image upgrades.
+#   2. Otherwise the credential file on the persistent volume keeps the
+#      existing login stable.
+#   3. On a fresh volume, a 16-char password is generated once.
+# The [diag] block below surfaces the login in the StartOS service log.
 CRED_FILE="$DATA_DIR/webui-credentials.txt"
+WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
+# Defensive: the username goes into a passwd file and a shell-free printf,
+# but keep it to a sane charset anyway.
+case "$WEBUI_USER" in
+  '' | *[!A-Za-z0-9._-]*) WEBUI_USER=scruple ;;
+esac
+if [ -n "$SCRUPLE_WEBUI_PASS" ]; then
+  if [ "${#SCRUPLE_WEBUI_PASS}" -ge 6 ]; then
+    WEBUI_PASS="$SCRUPLE_WEBUI_PASS"
+    {
+      printf 'Scruple web UI login (KasmVNC)\n'
+      printf 'user: %s\n' "$WEBUI_USER"
+      printf 'password: %s\n' "$WEBUI_PASS"
+    } > "$CRED_FILE"
+  else
+    echo "[warn] web UI password from config shorter than 6 chars; keeping existing login"
+  fi
+fi
 if [ ! -f "$CRED_FILE" ]; then
   {
     printf 'Scruple web UI login (KasmVNC)\n'
-    printf 'user: scruple\n'
+    printf 'user: %s\n' "$WEBUI_USER"
     printf 'password: '
     tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16
     printf '\n'
@@ -81,9 +102,11 @@ fi
 [ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE"
 WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
 # kasmvncpasswd prompts Password/Verify on the tty; with a pipe on stdin it
-# reads both from stdin, so this stays fully non-interactive.
+# reads both from stdin, so this stays fully non-interactive. Re-provisioned
+# every start: the hash lives in the container home dir, which an image
+# upgrade replaces — the cred file on the volume is the source of truth.
 printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
-  | $DROP kasmvncpasswd -u scruple -w
+  | $DROP kasmvncpasswd -u "$WEBUI_USER" -w
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
 # upstream; full is the default.
@@ -120,7 +143,7 @@ sleep 1
 echo "[diag] xkbcomp: $(command -v xkbcomp || echo MISSING)"
 echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
 $DROP setxkbmap -print 2>&1 | head -4 || true
-echo "[diag] webui login: user=scruple password=$WEBUI_PASS (file: $CRED_FILE)"
+echo "[diag] webui login: user=$WEBUI_USER password=$WEBUI_PASS (file: $CRED_FILE)"
 echo "[diag] wallets dir:"
 ls -la "$DATA_DIR/wallets" 2>&1 || true
 

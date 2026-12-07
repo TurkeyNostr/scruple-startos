@@ -46,6 +46,26 @@ export const inputSpec = InputSpec.of({
     default: 'mainnet',
     values: { mainnet: 'mainnet', testnet: 'testnet', devnet: 'devnet' },
   }),
+  webuiUser: Value.text({
+    name: i18n('Web UI username'),
+    description: i18n(
+      'The name you log into the streamed desktop with. Only affects the web UI, not your StartOS.',
+    ),
+    default: 'scruple',
+    required: true,
+    maxLength: 32,
+  }),
+  webuiPass: Value.text({
+    name: i18n('Web UI password'),
+    description: i18n(
+      'Leave empty to keep the current password. Minimum 6 characters. Stored on the package volume; the auto-generated one is only shown once, in the service log under [diag].',
+    ),
+    default: null,
+    required: false,
+    masked: true,
+    minLength: 6,
+    maxLength: 128,
+  }),
 })
 
 export const setNodeOptions = sdk.Action.withInput(
@@ -53,7 +73,7 @@ export const setNodeOptions = sdk.Action.withInput(
   async () => ({
     name: i18n('Configure Node'),
     description: i18n(
-      'Set the chain network and storage mode. Saving restarts the node with the new flags.',
+      'Set the chain network, storage mode, and web UI login. Saving restarts the service.',
     ),
     warning: i18n('Changing the network triggers a full re-sync.'),
     allowedStatuses: 'any',
@@ -65,13 +85,20 @@ export const setNodeOptions = sdk.Action.withInput(
     const s = (await storeJson.read().const(effects)) ?? {
       network: 'mainnet' as const,
       mode: { selection: 'full' as const },
+      webuiUser: 'scruple',
+      webuiPass: '',
     }
-    return { mode: s.mode, network: s.network }
+    return { mode: s.mode, network: s.network, webuiUser: s.webuiUser || 'scruple' }
   },
   async ({ effects, input }) => {
-    return storeJson.merge(effects, {
+    // An empty password field means "keep the current login" — never
+    // blank out or regenerate a working credential by saving the form.
+    const next: Record<string, unknown> = {
       network: input.network,
       mode: input.mode,
-    })
+      webuiUser: (input.webuiUser || 'scruple').trim() || 'scruple',
+    }
+    if (input.webuiPass) next.webuiPass = input.webuiPass
+    return storeJson.merge(effects, next)
   },
 )

@@ -9,11 +9,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // Read node options reactively: saving the Configure Node action restarts
   // the daemon with the new flags. Storage mode translates to entrypoint flags.
   const options = (await storeJson
-    .read((s) => ({ network: s.network, mode: s.mode, lanPool: s.lanPool }))
+    .read((s) => ({
+      network: s.network,
+      mode: s.mode,
+      lanPool: s.lanPool,
+      webuiUser: s.webuiUser,
+      webuiPass: s.webuiPass,
+    }))
     .const(effects)) ?? {
     network: 'mainnet' as const,
     mode: { selection: 'full' as const },
     lanPool: false,
+    webuiUser: 'scruple',
+    webuiPass: '',
   }
 
   return sdk.Daemons.of(effects).addDaemon('gui', {
@@ -37,6 +45,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
           options.mode.selection === 'prune' ? options.mode.blocks : '',
         ),
         SCRUPLE_LAN_POOL: options.lanPool ? '1' : '0',
+        SCRUPLE_WEBUI_USER: options.webuiUser || 'scruple',
+        // Empty = entrypoint keeps whatever credential the volume holds.
+        SCRUPLE_WEBUI_PASS: options.webuiPass ?? '',
       },
     },
     // The daemon serves the KasmVNC web client on uiPort, and the LAN mining

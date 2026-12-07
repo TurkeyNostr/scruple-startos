@@ -19,7 +19,7 @@ const dict = {
   Network: 13,
   'Chain network. Switching re-syncs from scratch; the old chain data stays on disk. Devnet is for local experimentation.': 14,
   'Configure Node': 15,
-  'Set the chain network and storage mode. Saving restarts the node with the new flags.': 16,
+  'Set the chain network, storage mode, and web UI login. Saving restarts the service.': 16,
   'Changing the network triggers a full re-sync.': 17,
   // actions/createWallet.ts
   'Create Wallet': 18,
@@ -88,6 +88,10 @@ const dict = {
   'Mine command (per machine)': 75,
   'The LAN mining gateway is ready': 76,
   'The LAN mining gateway is not ready': 77,
+  'Web UI username': 78,
+  'The name you log into the streamed desktop with. Only affects the web UI, not your StartOS.': 79,
+  'Web UI password': 80,
+  'Leave empty to keep the current password. Minimum 6 characters. Stored on the package volume; the auto-generated one is only shown once, in the service log under [diag].': 81,
 } as const
 
 /**
