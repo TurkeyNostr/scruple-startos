@@ -38,8 +38,8 @@
 
 A single container image built from the upstream source, running:
 
-1. `scruple-gui` under Xvfb + x11vnc + websockify/noVNC — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface
-2. The `scruple` CLI — the engine behind the wallet actions (create / recover / send / balance / addresses)
+1. `scruple-gui` under Xvfb + openbox + x11vnc + websockify/noVNC — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface
+2. The `scruple` CLI — available inside the container (the GUI embeds the same engine)
 3. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining))
 
 Node RPC stays cookie-authenticated on loopback (`127.0.0.1:18332`); the cookie and the encrypted wallet live on the package volume and never leave the server.
@@ -54,8 +54,8 @@ start-cli -H <your-server> package install -s ./scruple_x86_64.s9pk
 ```
 
 1. Pick the network (mainnet default) and storage mode — full archive (default), `--prune <N>`, or `--txindex` — via **Configure Node**; saving restarts the node with the new flags
-2. **Create Wallet**: shows the 24-word recovery phrase exactly once, encrypts the wallet at rest, and stores the passphrase in the StartOS vault so the other actions work without retyping it (it is never in argv, config files, or backups). The same wallet appears in the streamed GUI's wallet list as `default`
-3. **Send XSL** for payments (fee presets, Send Max, optional fast broadcast), **Wallet Balance** and **List Addresses** for read-outs
+2. Open the **web interface** and use the GUI: *Create New Wallet* (shows the 24-word recovery phrase exactly once — write it down) or *Import 24-Word Phrase*, then set a passphrase to encrypt it at rest
+3. Wallet management lives entirely in the streamed GUI (create / recover / send / balance / addresses); the StartOS Actions tab is only for **Configure Node** and **LAN Mining**
 
 CI artifacts (`scruple_x86_64.s9pk` / `scruple_aarch64.s9pk`) are attached to every [build run](https://github.com/TurkeyNostr/scruple-startos/actions/workflows/build.yml).
 
@@ -91,7 +91,7 @@ Package backups include the node data and the encrypted wallet, but deliberately
 - Scruple is brand-new, unaudited alpha software. The crypto-critical dependencies (`sqisign-rs`, `randomx-rs`) have no known audits; SQIsign is a NIST Round-3 candidate, not a finalized standard. One DNS seed, one author, near-zero peer network.
 - Treat it as experimental. Coffee-money amounts only.
 - The GUI is streamed (a desktop in a browser tab), not a native web app — expect VNC-like feel and bandwidth usage.
-- The package manages one default wallet per network; the streamed GUI can create additional wallets.
+- Wallets are created and managed in the streamed GUI only; there are no wallet actions in the StartOS Actions tab.
 
 ## Acknowledgements
 

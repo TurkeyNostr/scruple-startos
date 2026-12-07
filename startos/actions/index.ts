@@ -1,19 +1,14 @@
 import { sdk } from '../sdk'
-import { createWallet } from './createWallet'
 import { lanMiningGuide } from './lanMiningGuide'
-import { listAddresses } from './listAddresses'
-import { recoverWallet } from './recoverWallet'
-import { sendXSL } from './sendXSL'
 import { setNodeOptions } from './setNodeOptions'
 import { toggleLanPool } from './toggleLanPool'
-import { walletBalance } from './walletBalance'
 
+// The GUI is the primary wallet surface (upstream scruple-gui covers
+// create/recover/send/balance/addresses better than CLI wrappers could).
+// StartOS actions are for what the GUI can't reach: node config and the
+// LAN mining gateway. No wallet actions here — a hidden action that
+// duplicates a visible GUI button is just confusion.
 export const actions = sdk.Actions.of()
   .addAction(setNodeOptions)
-  .addAction(createWallet)
-  .addAction(recoverWallet)
-  .addAction(sendXSL)
-  .addAction(walletBalance)
-  .addAction(listAddresses)
   .addAction(toggleLanPool)
   .addAction(lanMiningGuide)
