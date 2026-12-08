@@ -200,7 +200,7 @@ fi
 # [diag] one-shot state, readable in the StartOS service log.
 echo "[diag] xkbcomp: $(command -v xkbcomp || echo MISSING)"
 if [ "$GATED" = 0 ]; then
-  echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
+  echo "[diag] keymap:"
   $DROP setxkbmap -print 2>&1 | head -4 || true
 fi
 echo "[diag] webui login: user=$WEBUI_USER (file: $CRED_FILE)"

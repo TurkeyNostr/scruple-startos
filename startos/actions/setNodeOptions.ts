@@ -58,7 +58,7 @@ export const inputSpec = InputSpec.of({
   webuiPass: Value.text({
     name: i18n('Web UI password'),
     description: i18n(
-      'Leave empty to keep the current password. Minimum 6 characters. Stored on the package volume; the auto-generated one is only shown once, in the service log under [diag].',
+      'Leave empty to keep the current password. Minimum 6 characters. Stored on the package volume.',
     ),
     default: null,
     required: false,

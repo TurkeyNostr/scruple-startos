@@ -22,7 +22,8 @@ const shape = z.looseObject({
   // miner). Off by default; toggling restarts the daemon via main.ts env.
   lanPool: z.boolean().catch(false),
   // KasmVNC web UI login. Empty password = "keep whatever login the volume
-  // already has" (the entrypoint auto-generates one on a fresh volume).
+  // already has". When the volume has no login either, the UI stays locked
+  // behind the placeholder page until the first-install task sets one.
   // Min length 6 is what kasmvncpasswd accepts; invalid input falls back to
   // the empty (keep-existing) behaviour.
   webuiUser: z.string().catch('scruple'),
