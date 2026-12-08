@@ -76,11 +76,9 @@ scruple mine \
 
 The gateway is an **allowlist proxy**: LAN miners may only call `info`, `get_block_template`, and `submit_block`. The node's `.cookie` is injected server-side and never handed out. Each miner pulls its own block template (its own coinbase — miners never collide) and found blocks pay out **straight to the `--to` address you give each machine**. Full-memory mode needs ~2 GB RAM per mining machine; drop `--full-mem` on small devices (~256 MB).
 
-> **Prefer pooled rewards?** A community pool exists (Argonpool, 1% fee) — it requires their patched miner build. The `scruple mine --pool` protocol is an open upstream PR, not yet in any release; this gateway works with the miner that shipped.
-
 ## Health Checks
 
-The service reports ready when both the KasmVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer. The web UI login (`scruple` / generated password) is printed to the service log under `[diag]` on every start and stored at `webui-credentials.txt` on the package volume.
+The service reports ready when both the KasmVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer. The web UI login is the one you chose in the first-install **Set Web UI Login** task (or under **Configure Node**) — it is stored at `webui-credentials.txt` on the package volume. Until a login is set, the web interface shows a lock page instead of the GUI.
 
 ## Backups & Restore
 

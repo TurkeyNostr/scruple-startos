@@ -32,9 +32,6 @@ export const lanMiningGuide = sdk.Action.withoutInput(
       i18n(
         'Full-Memory mode needs ~2 GB RAM per machine; drop --full-mem on small devices (uses ~256 MB).',
       ),
-      i18n(
-        'Prefer pooled rewards? A community pool (Argonpool, 1% fee) exists — but it requires their patched miner binary and trusting their accounting. This gateway is the trust-minimized alternative.',
-      ),
     ].join('\n\n'),
     result: {
       type: 'single',
