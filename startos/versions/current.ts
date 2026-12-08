@@ -4,15 +4,15 @@ export const current = VersionInfo.of({
   version: '0.1.0:0',
   releaseNotes: {
     en_US:
-      'KasmVNC streaming: two-way clipboard sync (highlight text to copy it out) and a password-protected web UI. Login is in the service log under [diag].',
+      'First public test release. Password-protected streaming GUI — you set your own web login on first install. Wallet imports now save the seed before the background rescan, with progress in the service log ([wallet] lines).',
     es_ES:
-      'Streaming con KasmVNC: portapapeles bidireccional (resalta el texto para copiarlo) e interfaz web protegida con contraseña. El login está en el registro del servicio, bajo [diag].',
+      'Primera versión de prueba pública. GUI en streaming protegida con contraseña: eliges tu propio login al instalar por primera vez. La importación de billeteras ahora guarda la semilla antes del reescaneo en segundo plano, con progreso en el registro del servicio (líneas [wallet]).',
     de_DE:
-      'KasmVNC-Streaming: Zweiwege-Zwischenablage (Text markieren zum Kopieren) und passwortgeschütztes Web-UI. Die Anmeldung steht im Dienstprotokoll unter [diag].',
+      'Erste öffentliche Testversion. Passwortgeschützte Streaming-GUI — der eigene Web-Login wird bei der Erstinbetriebnahme gesetzt. Der Wallet-Import speichert die Seed jetzt vor dem Hintergrund-Rescan; der Fortschritt steht im Dienstprotokoll ([wallet]-Zeilen).',
     pl_PL:
-      'Streaming KasmVNC: dwukierunkowy schowek (zaznacz tekst, aby go skopiować) oraz interfejs chroniony hasłem. Dane logowania w dzienniku usługi, pod [diag].',
+      'Pierwsza publiczna wersja testowa. Chroniony hasłem GUI ze streamingiem — własny login ustawiasz przy pierwszej instalacji. Import portfela zapisuje teraz frazę przed skanem w tle, a postęp widać w dzienniku usługi (linie [wallet]).',
     fr_FR:
-      'Streaming KasmVNC : presse-papiers bidirectionnel (surlignez le texte pour le copier) et interface web protégée par mot de passe. Identifiants dans le journal du service, sous [diag].',
+      'Première version de test publique. Interface en streaming protégée par mot de passe — vous choisissez votre login web à la première installation. L’import de portefeuille enregistre désormais la phrase avant le rescan en arrière-plan, avec la progression dans le journal du service (lignes [wallet]).',
   },
   migrations: {
     up: async ({ effects }) => {},
