@@ -13,21 +13,25 @@ import { setWebuiLogin } from '../actions/setWebuiLogin'
 // vacuously unsatisfiable, so the task never went away. The working
 // pattern is: init raises the task ONLY while the password is unset.
 // Saving the action persists the password and restarts the daemon, the
-// next init finds it set and stops raising the task, and the stable
-// replayId lets us sweep any stale copy left behind by older builds
-// (whose broken trigger could never clear it).
-const TASK_REPLAY_ID = 'webui-login-task'
+// next init finds it set and stops raising the task, and clearTask sweeps
+// any copy left behind by older builds.
+//
+// Replay ids to sweep: tasks created without an explicit replayId get the
+// DEFAULT id `${packageId}:${actionId}` = 'scruple:set-webui-login' (that
+// is the id the old broken build's task carries), and one intermediate
+// build used 'webui-login-task'. Clear both; create new tasks WITHOUT a
+// custom replayId so they always land on the default id.
+const STALE_TASK_IDS = ['scruple:set-webui-login', 'webui-login-task']
 
 export const webuiLoginTask = sdk.setupOnInit(async (effects) => {
   const store = await storeJson.read().const(effects)
   const pass = store?.webuiPass ?? ''
   if (pass.length >= 6) {
     // Login already chosen — sweep any stale task copy from older builds.
-    await sdk.action.clearTask(effects, TASK_REPLAY_ID)
+    await sdk.action.clearTask(effects, ...STALE_TASK_IDS)
     return
   }
   await sdk.action.createOwnTask(effects, setWebuiLogin, 'important', {
     reason: i18n('Set your web UI login to unlock the wallet GUI'),
-    replayId: TASK_REPLAY_ID,
   })
 })
