@@ -112,9 +112,22 @@ WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null)"
 # a password-only `-w` entry is a non-owner, and every /api/ call from a
 # non-owner gets a bare 401 — the web client breaks right after login.
 if [ "$GATED" = 0 ]; then
+  # `|| rc=$?` keeps `set -e` from aborting the whole entrypoint if
+  # provisioning fails — that must degrade to the locked placeholder, not
+  # to a crash loop.
+  KASMPASSWD_RC=0
   printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
-    | $DROP kasmvncpasswd -u "$WEBUI_USER" -r -w -o
-  echo "[diag] kasmpasswd: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
+    | $DROP kasmvncpasswd -u "$WEBUI_USER" -r -w -o || KASMPASSWD_RC=$?
+  echo "[diag] kasmpasswd rc=$KASMPASSWD_RC: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
+  # Defense in depth: if provisioning failed for any reason, fall back to
+  # the locked placeholder instead of starting a GUI whose BasicAuth can
+  # never succeed (no .kasmpasswd = every login rejected, and the client
+  # shows a bare auth-failure banner). The node and LAN gateway below are
+  # unaffected either way.
+  if [ "$KASMPASSWD_RC" != "0" ] || ! runuser -u scruple -- test -f /home/scruple/.kasmpasswd; then
+    echo "[warn] kasmvncpasswd provisioning failed — keeping the web UI locked (complete the 'Set Web UI Login' task or use Configure Node)"
+    GATED=1
+  fi
 fi
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
@@ -168,7 +181,19 @@ else
   $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
     -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
     -nolisten tcp -xkbdir /usr/share/X11/xkb \
-    -httpd /usr/share/kasmvnc/www &
+    -httpd /usr/share/kasmvnc/www \
+    -SecurityTypes None &
+  # -SecurityTypes None is MANDATORY for direct Xkasmvnc launches: the web
+  # client requests VncAuth(2) for the VNC session unless the server offers
+  # None, and VncAuth verifies against the classic ~/.vnc/passwd (never
+  # created here) — every login then ends in the red banner
+  # "Authentication failure: No password configured for VNC Auth" even
+  # though the BasicAuth login succeeded. None defers auth to the HTTP
+  # BasicAuth layer, which is exactly what kasmvncpasswd provisions.
+  # (Reproduced locally against the real 1.5.2 binary: without the flag the
+  # client picks VncAuth(2) and fails; with it, None(1) and the session
+  # opens. The perl wrapper normally pulls this from kasmvnc_defaults.yaml
+  # — a direct launch never reads that file.)
   sleep 1
 fi
 
