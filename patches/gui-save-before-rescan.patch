@@ -1,8 +1,16 @@
 diff --git a/gui/src/dialogs.rs b/gui/src/dialogs.rs
-index 0c1759c..5b79d57 100644
+index 0c1759c..25ae83e 100644
 --- a/gui/src/dialogs.rs
 +++ b/gui/src/dialogs.rs
-@@ -925,6 +925,13 @@ impl ScrupleApp {
+@@ -908,6 +908,7 @@ impl ScrupleApp {
+                             } else {
+                                 Some(passphrase.as_str())
+                             };
++                            eprintln!("[wallet] import: clicked Recover - deriving keys (UI frozen until this finishes)");
+                             let imported = match target_path.as_deref() {
+                                 Some(path) => wallet_store::import_wallet_at_path_locked(
+                                     path,
+@@ -925,12 +926,26 @@ impl ScrupleApp {
                              };
                              match imported {
                                  Ok((mut wallet, path, lock)) => {
@@ -12,7 +20,21 @@ index 0c1759c..5b79d57 100644
 +                                    // saving first means a service restart during that
 +                                    // window can never lose the imported seed - the rescan
 +                                    // is always redoable later via the Rescan action.
-+                                    let _ = wallet_store::save_wallet(&wallet, &path, pass);
++                                    match wallet_store::save_wallet(&wallet, &path, pass) {
++                                        Ok(()) => eprintln!("[wallet] import: wallet SAVED to disk (pre-rescan) - safe to restart the service from here"),
++                                        Err(e) => eprintln!("[wallet] import: pre-rescan save FAILED: {e}"),
++                                    }
++                                    eprintln!("[wallet] import: starting local UTXO rescan (this is the long part)");
                                      let scan_summary = wallet_store::rescan_wallet_local(
                                          &self.ctx,
                                          &mut wallet,
+                                         DEFAULT_GAP_LIMIT,
+                                     );
+-                                    let _ = wallet_store::save_wallet(&wallet, &path, pass);
++                                    match wallet_store::save_wallet(&wallet, &path, pass) {
++                                        Ok(()) => eprintln!("[wallet] import: post-rescan save OK"),
++                                        Err(e) => eprintln!("[wallet] import: post-rescan save FAILED: {e}"),
++                                    }
+                                     let final_name = wallet_store::wallet_name_from_path(&path);
+                                     let saved_pass = if pass.is_some() {
+                                         Some(Zeroizing::new(passphrase.clone()))
