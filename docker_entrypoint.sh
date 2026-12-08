@@ -107,6 +107,7 @@ WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
 # upgrade replaces — the cred file on the volume is the source of truth.
 printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
   | $DROP kasmvncpasswd -u "$WEBUI_USER" -w
+echo "[diag] kasmpasswd: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
 # upstream; full is the default.
