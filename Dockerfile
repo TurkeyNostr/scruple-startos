@@ -33,6 +33,13 @@ ARG SCRUPLE_REF=38730b12a1e0f5b83831a967a10fc47a4cf6dc3e
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
+# Packaging patches on top of the pin. Currently: save an imported wallet to
+# disk BEFORE the UI-thread rescan, so a restart during that (minutes-long on
+# slow hardware) window can never lose the imported seed phrase.
+COPY patches/ /tmp/patches/
+RUN cd /src && git apply --check /tmp/patches/*.patch \
+    && git apply /tmp/patches/*.patch
+
 WORKDIR /src
 # scruple-gui links the scruple crate (node+wallet+miner); the scruple CLI
 # (wallet actions, RPC tooling) comes from the same workspace.

@@ -1,0 +1,18 @@
+diff --git a/gui/src/dialogs.rs b/gui/src/dialogs.rs
+index 0c1759c..5b79d57 100644
+--- a/gui/src/dialogs.rs
++++ b/gui/src/dialogs.rs
+@@ -925,6 +925,13 @@ impl ScrupleApp {
+                             };
+                             match imported {
+                                 Ok((mut wallet, path, lock)) => {
++                                    // Persist the imported wallet IMMEDIATELY, before the
++                                    // (potentially minutes-long on slow hardware) local
++                                    // rescan. The rescan is UI-thread-synchronous upstream;
++                                    // saving first means a service restart during that
++                                    // window can never lose the imported seed - the rescan
++                                    // is always redoable later via the Rescan action.
++                                    let _ = wallet_store::save_wallet(&wallet, &path, pass);
+                                     let scan_summary = wallet_store::rescan_wallet_local(
+                                         &self.ctx,
+                                         &mut wallet,
