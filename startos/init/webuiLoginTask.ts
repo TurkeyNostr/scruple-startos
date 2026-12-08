@@ -12,7 +12,7 @@ import { setWebuiLogin } from '../actions/setWebuiLogin'
 export const webuiLoginTask = sdk.setupOnInit(async (effects, kind) => {
   if (kind !== 'install') return
   await sdk.action.createOwnTask(effects, setWebuiLogin, 'important', {
-    reason: i18n('Set your web UI login to protect the wallet GUI'),
+    reason: i18n('Set your web UI login to unlock the wallet GUI'),
     when: { once: true, condition: 'input-not-matches' },
     input: { kind: 'partial', accept: [], set: {} },
   })

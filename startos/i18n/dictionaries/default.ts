@@ -94,8 +94,8 @@ const dict = {
   'Leave empty to keep the current password. Minimum 6 characters. Stored on the package volume; the auto-generated one is only shown once, in the service log under [diag].': 81,
   'Set Web UI Login': 82,
   'Choose the login for the streamed desktop web UI. This password-protects your wallet GUI. You can change it later under Configure Node.': 83,
-  'At least 6 characters. Stored on the package volume.': 84,
-  'Set your web UI login to protect the wallet GUI': 85,
+  'The web UI stays locked until you set this. At least 6 characters. Stored on the package volume.': 84,
+  'Set your web UI login to unlock the wallet GUI': 85,
 } as const
 
 /**

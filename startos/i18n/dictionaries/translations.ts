@@ -86,8 +86,8 @@ export default {
     81: 'Déjala vacía para conservar la contraseña actual. Mínimo 6 caracteres. Se guarda en el volumen del paquete; la generada automáticamente solo se muestra una vez en el registro del servicio (bloque [diag]).',
     82: 'Establecer inicio de sesión de la interfaz web',
     83: 'Elige el usuario y la contraseña para la interfaz web del escritorio transmitido. Esta contraseña protege la GUI de tu monedero. Puedes cambiarla más tarde en Configurar nodo.',
-    84: 'Mínimo 6 caracteres. Se guarda en el volumen del paquete.',
-    85: 'Establece tu usuario y contraseña de la interfaz web para proteger la GUI del monedero',
+    84: 'La interfaz web queda bloqueada hasta que lo definas. Mínimo 6 caracteres. Se guarda en el volumen del paquete.',
+    85: 'Establece tu usuario y contraseña de la interfaz web para desbloquear la GUI del monedero',
   },
   de_DE: {
     0: 'Starte Scruple!',
@@ -174,8 +174,8 @@ export default {
     81: 'Leer lassen, um das aktuelle Passwort zu behalten. Mindestens 6 Zeichen. Wird auf dem Paketvolume gespeichert; das automatisch erzeugte erscheint nur einmal im Dienstprotokoll ([diag]).',
     82: 'Web-UI-Anmeldung festlegen',
     83: 'Wähle Benutzername und Passwort für die gestreamte Desktop-Web-UI. Dieses Passwort schützt deine Wallet-GUI. Du kannst es später unter Knoten konfigurieren ändern.',
-    84: 'Mindestens 6 Zeichen. Wird auf dem Paketvolume gespeichert.',
-    85: 'Lege deine Web-UI-Anmeldung fest, um die Wallet-GUI zu schützen',
+    84: 'Die Web-UI bleibt gesperrt, bis du dies festlegst. Mindestens 6 Zeichen. Wird auf dem Paketvolume gespeichert.',
+    85: 'Lege deine Web-UI-Anmeldung fest, um die Wallet-GUI freizuschalten',
   },
   pl_PL: {
     0: 'Uruchamianie Scruple!',
@@ -262,8 +262,8 @@ export default {
     81: 'Pozostaw puste, aby zachować bieżące hasło. Minimum 6 znaków. Zapisywane na woluminie pakietu; wygenerowane automatycznie pojawia się tylko raz w dzienniku usługi ([diag]).',
     82: 'Ustaw logowanie interfejsu WWW',
     83: 'Wybierz nazwę użytkownika i hasło do przesyłanego pulpitu. To hasło chroni GUI portfela. Możesz je później zmienić w Konfiguruj węzeł.',
-    84: 'Minimum 6 znaków. Zapisywane na woluminie pakietu.',
-    85: 'Ustaw login interfejsu WWW, aby chronić GUI portfela',
+    84: 'Interfejs WWW pozostaje zablokowany, dopóki tego nie ustawisz. Minimum 6 znaków. Zapisywane na woluminie pakietu.',
+    85: 'Ustaw login interfejsu WWW, aby odblokować GUI portfela',
   },
   fr_FR: {
     0: 'Démarrage de Scruple !',
@@ -350,7 +350,7 @@ export default {
     81: "Laissez vide pour conserver le mot de passe actuel. Minimum 6 caractères. Stocké sur le volume du paquet ; le mot de passe généré n'apparaît qu'une fois dans le journal du service ([diag]).",
     82: "Définir la connexion à l'interface web",
     83: "Choisissez l'identifiant et le mot de passe pour l'interface web du bureau diffusé. Ce mot de passe protège l'interface de votre portefeuille. Vous pourrez le modifier plus tard dans Configurer le nœud.",
-    84: 'Minimum 6 caractères. Stocké sur le volume du paquet.',
-    85: "Définissez votre identifiant web pour protéger l'interface du portefeuille",
+    84: "L'interface web reste verrouillée tant que vous ne l'avez pas définie. Minimum 6 caractères. Stocké sur le volume du paquet.",
+    85: "Définissez votre identifiant web pour déverrouiller l'interface du portefeuille",
   },
 } satisfies Record<string, LangDict>

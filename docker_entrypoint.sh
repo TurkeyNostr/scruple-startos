@@ -65,11 +65,15 @@ chmod 1777 /tmp/.X11-unix
 export DISPLAY=:0
 
 # Web UI credentials (KasmVNC login). Priority:
-#   1. A password set in the Config tab (env) wins and is persisted — so the
-#      login the user chose survives re-syncs and image upgrades.
+#   1. A password set in the Config tab or the Set Web UI Login task (env)
+#      wins and is persisted — so the login the user chose survives re-syncs
+#      and image upgrades.
 #   2. Otherwise the credential file on the persistent volume keeps the
 #      existing login stable.
-#   3. On a fresh volume, a 16-char password is generated once.
+#   3. On a fresh volume with no user-set password, the GUI stays LOCKED:
+#      nothing is auto-generated. The first-install task (Set Web UI Login)
+#      collects the credentials; saving it restarts the service and the real
+#      GUI comes up. A placeholder page on the UI port points the way.
 # The [diag] block below surfaces the login in the StartOS service log.
 CRED_FILE="$DATA_DIR/webui-credentials.txt"
 WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
@@ -91,16 +95,15 @@ if [ -n "$SCRUPLE_WEBUI_PASS" ]; then
   fi
 fi
 if [ ! -f "$CRED_FILE" ]; then
-  {
-    printf 'Scruple web UI login (KasmVNC)\n'
-    printf 'user: %s\n' "$WEBUI_USER"
-    printf 'password: '
-    tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16
-    printf '\n'
-  } > "$CRED_FILE"
+  # No env password and no cred file = fresh volume, user has not chosen a
+  # login yet. Gate the GUI instead of auto-generating one.
+  GATED=1
+  echo "[diag] web UI locked: no user-set login yet — complete the 'Set Web UI Login' task to unlock the GUI"
+else
+  GATED=0
 fi
-[ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE"
-WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
+[ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE" 2>/dev/null || true
+WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null)"
 # kasmvncpasswd prompts Password/Verify on the tty; with a pipe on stdin it
 # reads both from stdin, so this stays fully non-interactive. Re-provisioned
 # every start: the hash lives in the container home dir, which an image
@@ -108,9 +111,11 @@ WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
 # -r -w -o are PERMISSION flags (read/write/owner), not "write password":
 # a password-only `-w` entry is a non-owner, and every /api/ call from a
 # non-owner gets a bare 401 — the web client breaks right after login.
-printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
-  | $DROP kasmvncpasswd -u "$WEBUI_USER" -r -w -o
-echo "[diag] kasmpasswd: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
+if [ "$GATED" = 0 ]; then
+  printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
+    | $DROP kasmvncpasswd -u "$WEBUI_USER" -r -w -o
+  echo "[diag] kasmpasswd: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
+fi
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
 # upstream; full is the default.
@@ -144,25 +149,47 @@ esac
 #                    working"), looking exactly like a rejected password.
 #   -interface/-websocketPort: serve the LAN on the StartOS UI port 6901.
 # -xkbdir pins the keymap source (same reason as the old Xvfb flags).
-$DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
-  -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
-  -nolisten tcp -xkbdir /usr/share/X11/xkb \
-  -httpd /usr/share/kasmvnc/www &
-sleep 1
+if [ "$GATED" = 1 ]; then
+  # GUI locked: serve a placeholder on the UI port so the service stays
+  # healthy and the user is pointed at the task that unlocks it.
+  mkdir -p /tmp/webui-gate
+  cat > /tmp/webui-gate/index.html <<'HTML'
+<!doctype html><html><head><meta charset="utf-8"><title>Scruple — web UI locked</title>
+<style>body{background:#14171c;color:#e6e6e6;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0}main{max-width:34rem;padding:2rem;text-align:center;line-height:1.5}code{background:#242a33;padding:.2em .5em;border-radius:.3em}</style></head>
+<body><main>
+<h1>🔒 Scruple web UI is locked</h1>
+<p>Set your login first:<br>StartOS → Scruple → <b>Tasks</b> → <b>Set Web UI Login</b>.<br>Saving restarts the service and this page becomes the wallet GUI.</p>
+<p>Interfaz bloqueada: configura tu usuario y contraseña en<br>StartOS → Scruple → <b>Tareas</b> → <b>Set Web UI Login</b>.</p>
+</main></body></html>
+HTML
+  echo "[diag] serving webui-gate placeholder on 6901"
+  $DROP python3 -m http.server 6901 --bind 0.0.0.0 --directory /tmp/webui-gate &
+else
+  $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
+    -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
+    -nolisten tcp -xkbdir /usr/share/X11/xkb \
+    -httpd /usr/share/kasmvnc/www &
+  sleep 1
+fi
 
 # [diag] one-shot state, readable in the StartOS service log.
 echo "[diag] xkbcomp: $(command -v xkbcomp || echo MISSING)"
-echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
-$DROP setxkbmap -print 2>&1 | head -4 || true
-echo "[diag] webui login: user=$WEBUI_USER password=$WEBUI_PASS (file: $CRED_FILE)"
+if [ "$GATED" = 0 ]; then
+  echo "[diag] keymap: $DROP setxkbmap -print 2>&1 | head -4"
+  $DROP setxkbmap -print 2>&1 | head -4 || true
+fi
+echo "[diag] webui login: user=$WEBUI_USER (file: $CRED_FILE)"
 echo "[diag] wallets dir:"
 ls -la "$DATA_DIR/wallets" 2>&1 || true
 
-# Window manager: X11 delivers keyboard input only to the window with INPUT
-# FOCUS, and assigning focus is a WM's job. Without one, clicks work (pointer
-# events need no focus) but every keystroke is lost — regardless of XKB state.
-# openbox auto-focuses the single GUI window. No config needed for a kiosk.
-$DROP openbox &
+if [ "$GATED" = 0 ]; then
+  # Window manager: X11 delivers keyboard input only to the window with INPUT
+  # FOCUS, and assigning focus is a WM's job. Without one, clicks work
+  # (pointer events need no focus) but every keystroke is lost — regardless
+  # of XKB state. openbox auto-focuses the single GUI window. No config
+  # needed for a kiosk.
+  $DROP openbox &
+fi
 
 # LAN mining gateway: allowlisted RPC proxy (templates/blocks/info only).
 # Listens always so the StartOS interface stays reachable; it self-gates on
@@ -183,6 +210,13 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-$DROP scruple-gui "$@" &
-GUI_PID=$!
-wait "$GUI_PID" || exit $?
+if [ "$GATED" = 1 ]; then
+  # Supervisor wait on the placeholder server: saving the login task or the
+  # Configure Node action restarts the daemon, this process exits, and the
+  # re-run entrypoint finds the credential file and starts the real GUI.
+  wait
+else
+  $DROP scruple-gui "$@" &
+  GUI_PID=$!
+  wait "$GUI_PID" || exit $?
+fi

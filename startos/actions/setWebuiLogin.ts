@@ -20,7 +20,9 @@ export const inputSpec = InputSpec.of({
   }),
   webuiPass: Value.text({
     name: i18n('Web UI password'),
-    description: i18n('At least 6 characters. Stored on the package volume.'),
+    description: i18n(
+      'The web UI stays locked until you set this. At least 6 characters. Stored on the package volume.',
+    ),
     default: null,
     required: true,
     masked: true,
