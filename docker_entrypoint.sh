@@ -105,8 +105,11 @@ WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE")"
 # reads both from stdin, so this stays fully non-interactive. Re-provisioned
 # every start: the hash lives in the container home dir, which an image
 # upgrade replaces — the cred file on the volume is the source of truth.
+# -r -w -o are PERMISSION flags (read/write/owner), not "write password":
+# a password-only `-w` entry is a non-owner, and every /api/ call from a
+# non-owner gets a bare 401 — the web client breaks right after login.
 printf '%s\n%s\n' "$WEBUI_PASS" "$WEBUI_PASS" \
-  | $DROP kasmvncpasswd -u "$WEBUI_USER" -w
+  | $DROP kasmvncpasswd -u "$WEBUI_USER" -r -w -o
 echo "[diag] kasmpasswd: $(ls -l /home/scruple/.kasmpasswd 2>&1 | awk '{print $5, $6, $7, $8, $9}')"
 
 # Storage mode -> node flags. Prune and txindex are mutually exclusive
@@ -133,11 +136,18 @@ esac
 #                    already in use" — on any machine, even with defaults.
 #   -SendPrimary 1   highlight-to-copy: the X PRIMARY selection (mouse
 #                    selection) is pushed to the browser clipboard panel too.
+#   -httpd <dir>     MANDATORY: serves the web client. Without it the
+#                    compiled-in default (/usr/local/share/kasmvnc/www) does
+#                    not exist in the deb image, and every page GET after a
+#                    SUCCESSFUL login closes the connection with 0 bytes —
+#                    the browser shows ERR_EMPTY_RESPONSE ("This page isn't
+#                    working"), looking exactly like a rejected password.
 #   -interface/-websocketPort: serve the LAN on the StartOS UI port 6901.
 # -xkbdir pins the keymap source (same reason as the old Xvfb flags).
 $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
   -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
-  -nolisten tcp -xkbdir /usr/share/X11/xkb &
+  -nolisten tcp -xkbdir /usr/share/X11/xkb \
+  -httpd /usr/share/kasmvnc/www &
 sleep 1
 
 # [diag] one-shot state, readable in the StartOS service log.
