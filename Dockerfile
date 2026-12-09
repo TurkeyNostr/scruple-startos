@@ -29,7 +29,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 ENV PATH=/root/.cargo/bin:$PATH
 
 # Pin upstream source to a known commit; never build a moving HEAD.
-ARG SCRUPLE_REF=38730b12a1e0f5b83831a967a10fc47a4cf6dc3e
+# Upstream v0.0.6 (2026-12-09). Bump reviewed: crypto.rs/wallet.rs = Zeroizing
+# hygiene only (format compatible); rpc.rs = optional static token, cookie still
+# default (allowlist proxy unchanged); pool.rs ships as-is (option 2).
+ARG SCRUPLE_REF=153f59f5
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
