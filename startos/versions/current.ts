@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.1.0:0',
+  version: '0.1.1:0',
   releaseNotes: {
     en_US:
-      'First public test release. Password-protected streaming GUI — you set your own web login on first install. Wallet imports now save the seed before the background rescan, with progress in the service log ([wallet] lines).',
+      'Upstream v0.0.6: SQIsign non-fork hardening, hardened key memory (zeroization), optional static RPC token for LAN setups, LAN mining improvements, and pool-mining support ships as-is. Package fixes: your chosen web login is now honored everywhere, and first-run setup is robust on fresh volumes.',
     es_ES:
-      'Primera versión de prueba pública. GUI en streaming protegida con contraseña: eliges tu propio login al instalar por primera vez. La importación de billeteras ahora guarda la semilla antes del reescaneo en segundo plano, con progreso en el registro del servicio (líneas [wallet]).',
+      'Upstream v0.0.6: endurecimiento de no bifurcación de SQIsign, memoria de claves reforzada (zeroization), token RPC estático opcional para redes LAN, mejoras de minería LAN y el soporte de minería en pool se envía tal cual. Correcciones del paquete: tu login web elegido ahora se respeta en todas partes y la primera configuración es robusta en volúmenes nuevos.',
     de_DE:
-      'Erste öffentliche Testversion. Passwortgeschützte Streaming-GUI — der eigene Web-Login wird bei der Erstinbetriebnahme gesetzt. Der Wallet-Import speichert die Seed jetzt vor dem Hintergrund-Rescan; der Fortschritt steht im Dienstprotokoll ([wallet]-Zeilen).',
+      'Upstream v0.0.6: SQIsign-Non-Fork-Härtung, gehärteter Schlüsselspeicher (Zeroization), optionaler statischer RPC-Token für LAN-Setups, LAN-Mining-Verbesserungen; das Pool-Mining wird unverändert ausgeliefert. Paket-Fixes: Der gewählte Web-Login wird jetzt überall akzeptiert und die Ersteinrichtung läuft auch auf frischen Volumes robust.',
     pl_PL:
-      'Pierwsza publiczna wersja testowa. Chroniony hasłem GUI ze streamingiem — własny login ustawiasz przy pierwszej instalacji. Import portfela zapisuje teraz frazę przed skanem w tle, a postęp widać w dzienniku usługi (linie [wallet]).',
+      'Upstream v0.0.6: utwardzenie SQIsign (non-fork), wzmocniona pamięć kluczy (zeroization), opcjonalny statyczny token RPC dla sieci LAN, ulepszenia kopania w LAN; obsługa puli dostarczana bez zmian. Poprawki pakietu: wybrany login działa teraz wszędzie, a pierwsza konfiguracja jest odporna na świeże wolumeny.',
     fr_FR:
-      'Première version de test publique. Interface en streaming protégée par mot de passe — vous choisissez votre login web à la première installation. L’import de portefeuille enregistre désormais la phrase avant le rescan en arrière-plan, avec la progression dans le journal du service (lignes [wallet]).',
+      'Upstream v0.0.6 : durcissement anti-bifurcation SQIsign, mémoire des clés sécurisée (zeroization), jeton RPC statique optionnel pour les réseaux LAN, améliorations du minage LAN ; le support des pools est livré tel quel. Corrections du paquet : le login web choisi est désormais honoré partout et la première configuration est robuste sur des volumes vierges.',
   },
   migrations: {
     up: async ({ effects }) => {},
