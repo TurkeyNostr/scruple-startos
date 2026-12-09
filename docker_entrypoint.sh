@@ -106,7 +106,10 @@ else
   GATED=0
 fi
 [ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE" 2>/dev/null || true
-WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null)"
+# `|| true`: on a fresh volume (setup-form mode) the file doesn't exist yet;
+# without it the failed sed's exit status kills the script under `set -e`
+# right after the locked diag — restart loop, form never starts.
+WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null || true)"
 # kasmvncpasswd prompts Password/Verify on the tty; with a pipe on stdin it
 # reads both from stdin, so this stays fully non-interactive. Re-provisioned
 # every start: the hash lives in the container home dir, which an image
