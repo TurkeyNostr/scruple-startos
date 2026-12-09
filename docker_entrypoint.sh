@@ -110,6 +110,15 @@ fi
 # without it the failed sed's exit status kills the script under `set -e`
 # right after the locked diag — restart loop, form never starts.
 WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null || true)"
+# The cred file is the source of truth for BOTH fields: the setup form
+# (Umbrel) writes the user's CHOSEN username there, while SCRUPLE_WEBUI_USER
+# only carries the StartOS config value. Parse-and-override so the login
+# provisioned for KasmVNC matches what's actually in the file — otherwise a
+# user who picked their own username can never log in with it.
+WEBUI_USER_FILE="$(sed -n 's/^user: //p' "$CRED_FILE" 2>/dev/null || true)"
+case "$WEBUI_USER_FILE" in
+  [A-Za-z0-9._-]*) WEBUI_USER="$WEBUI_USER_FILE" ;;
+esac
 # kasmvncpasswd prompts Password/Verify on the tty; with a pipe on stdin it
 # reads both from stdin, so this stays fully non-interactive. Re-provisioned
 # every start: the hash lives in the container home dir, which an image
