@@ -96,7 +96,8 @@ COPY --from=build /out/scruple-gui /usr/local/bin/scruple-gui
 COPY --from=build /out/scruple /usr/local/bin/scruple
 COPY docker_entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY docker/scruple-pool-proxy.py /usr/local/bin/scruple-pool-proxy.py
-RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple /usr/local/bin/scruple-pool-proxy.py
+COPY docker/webui-setup.py /usr/local/bin/webui-setup.py
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/scruple-gui /usr/local/bin/scruple /usr/local/bin/scruple-pool-proxy.py /usr/local/bin/webui-setup.py
 
 # Container starts as root BY DESIGN: StartOS mounts volume roots root-owned,
 # so the entrypoint must mkdir/chown /data/<network> before dropping to the

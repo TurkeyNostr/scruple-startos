@@ -163,9 +163,21 @@ esac
 #   -interface/-websocketPort: serve the LAN on the StartOS UI port 6901.
 # -xkbdir pins the keymap source (same reason as the old Xvfb flags).
 if [ "$GATED" = 1 ]; then
-  # GUI locked: serve a placeholder on the UI port so the service stays
-  # healthy and the user is pointed at the task that unlocks it.
+  # GUI locked: no user-set login yet. Nothing is ever auto-generated.
+  #   - Default (StartOS): a static placeholder explains the "Set Web UI
+  #     Login" task; saving it restarts the daemon and this becomes the GUI.
+  #   - SCRUPLE_SETUP_FORM=1 (Umbrel / plain docker): a first-run FORM lets
+  #     the user pick their own login in the browser. A valid POST writes
+  #     the credential file and the setup server exits 0 — the container
+  #     restart policy re-runs this entrypoint, which then finds the file.
   mkdir -p /tmp/webui-gate
+  if [ "${SCRUPLE_SETUP_FORM:=0}" = "1" ]; then
+    echo "[diag] first-run setup form mode: serving login form on 6901"
+    $DROP env SCRUPLE_SETUP_CRED_PATH="$CRED_FILE" \
+      SCRUPLE_WEBUI_USER="$WEBUI_USER" \
+      python3 /usr/local/bin/webui-setup.py &
+    SETUP_PID=$!
+  else
   cat > /tmp/webui-gate/index.html <<'HTML'
 <!doctype html><html><head><meta charset="utf-8"><title>Scruple — web UI locked</title>
 <style>body{background:#14171c;color:#e6e6e6;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0}main{max-width:34rem;padding:2rem;text-align:center;line-height:1.5}code{background:#242a33;padding:.2em .5em;border-radius:.3em}</style></head>
@@ -177,6 +189,8 @@ if [ "$GATED" = 1 ]; then
 HTML
   echo "[diag] serving webui-gate placeholder on 6901"
   $DROP python3 -m http.server 6901 --bind 0.0.0.0 --directory /tmp/webui-gate &
+  SETUP_PID=$!
+  fi
 else
   $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
     -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
@@ -236,10 +250,13 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if [ "$GATED" = 1 ]; then
-  # Supervisor wait on the placeholder server: saving the login task or the
-  # Configure Node action restarts the daemon, this process exits, and the
-  # re-run entrypoint finds the credential file and starts the real GUI.
-  wait
+  # Supervisor wait on the setup form / placeholder server. In form mode the
+  # server exits 0 after a valid POST; the cleanup trap tears down the other
+  # children and the shell exits, letting the container restart policy
+  # re-run this entrypoint with the credential file in place.
+  # In placeholder mode (StartOS) saving the login task restarts the daemon
+  # the same way it always has.
+  wait "$SETUP_PID" || exit $?
 else
   $DROP scruple-gui "$@" &
   GUI_PID=$!
