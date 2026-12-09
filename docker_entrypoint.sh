@@ -77,6 +77,9 @@ export DISPLAY=:0
 # The [diag] block below surfaces the login in the StartOS service log.
 CRED_FILE="$DATA_DIR/webui-credentials.txt"
 WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
+# Default-empty under `set -u`: in setup-form mode (Umbrel) no pass is set and
+# the bare read below would abort the entrypoint (dash: "parameter not set").
+: "${SCRUPLE_WEBUI_PASS:=}"
 # Defensive: the username goes into a passwd file and a shell-free printf,
 # but keep it to a sane charset anyway.
 case "$WEBUI_USER" in
