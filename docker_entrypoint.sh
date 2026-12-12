@@ -29,6 +29,12 @@ fi
   # the read_dir error). Guarantee it exists and is owned by the GUI user.
   mkdir -p "$DATA_DIR/wallets"
   [ "$(id -u)" = "0" ] && chown scruple:scruple "$DATA_DIR/wallets"
+  # v0.1.3 hygiene (external review 2026-12-13): older package versions stored
+  # the wallet passphrase in plaintext at the volume root for the (since
+  # removed) StartOS wallet actions. Nothing reads it anymore — the passphrase
+  # lives only in the GUI session — so a leftover file is dead attack surface.
+  # Delete it if present; the GUI passphrase flow never uses this path.
+  rm -f "$DATA_DIR/wallet-secrets.json" 2>/dev/null || true
 
 # StartOS re-runs this entrypoint in the SAME container after a daemon crash,
 # and the previous attempt's children survive it — stale listeners on

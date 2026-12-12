@@ -24,8 +24,13 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 
+# Rust toolchain PINNED to a specific stable (feedback 2026-12-13: builds must
+# be reproducible — a moving "stable" means a later rebuild uses a different
+# compiler). Upstream has no rust-toolchain.toml and declares no rust-version
+# minimum (edition 2021); 1.101.0 is the stable line v0.0.7's CI builds used.
+ARG RUST_VERSION=1.101.0
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-      | sh -s -- -y --profile minimal --default-toolchain stable
+      | sh -s -- -y --profile minimal --default-toolchain "$RUST_VERSION"
 ENV PATH=/root/.cargo/bin:$PATH
 
 # Pin upstream source to a known commit; never build a moving HEAD.
@@ -96,8 +101,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # NOTE: the Xvnc binary does NOT read kasmvnc.yaml — that's the perl
 # kasmvncserver wrapper's job. We launch Xkasmvnc directly (entrypoint is the
 # supervisor), so every non-default setting is passed as a CLI flag there.
+# The deb download is CHECKSUM-PINNED (feedback 2026-12-13: a swapped or
+# tampered release asset would otherwise land in the image unverified).
+ARG KASMVNC_SHA256_AMD64=5f4bfda43e89178782eac37ae463b1d95d16ac5e45da8b7989ec75404e764993
+ARG KASMVNC_SHA256_ARM64=b847429cbcf95736fdd5c3be682eea38cae4d689f012eec9c2d5f221b175d1c2
 RUN curl -fL -o /tmp/kasmvnc.deb \
       "https://github.com/kasmtech/KasmVNC/releases/download/v1.5.2/kasmvncserver_debian_bookworm_1.5.2_${TARGETARCH}.deb" \
+    && case "$TARGETARCH" in \
+         amd64) EXPECTED="$KASMVNC_SHA256_AMD64" ;; \
+         arm64) EXPECTED="$KASMVNC_SHA256_ARM64" ;; \
+         *) echo "unsupported TARGETARCH $TARGETARCH" >&2; exit 1 ;; \
+       esac \
+    && echo "$EXPECTED  /tmp/kasmvnc.deb" | sha256sum -c - \
     && apt-get update && apt-get install -y --no-install-recommends /tmp/kasmvnc.deb \
     && rm -rf /var/lib/apt/lists/* /tmp/kasmvnc.deb
 

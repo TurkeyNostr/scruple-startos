@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.1.2:0',
+  version: '0.1.3:0',
   releaseNotes: {
     en_US:
-      'Upstream v0.0.7: major security hardening round — node, RPC, miner and multisig CLI/GUI fixes (P0/P1), deep P2P/chain/wallet/pool/CI hardening, and a streamlined desktop GUI. Existing wallets upgrade in place — sideload over the top, never uninstall.',
+      'Package hardening from external review: KasmVNC download now checksum-pinned (SHA-256 verified at build), Rust toolchain pinned to 1.101.0 for reproducible builds, stale plaintext passphrase file from old versions is cleaned up automatically, and the README gains a Security Notes section (hot-wallet reality, plain-HTTP LAN warning, miner CPU guidance). Upstream stays v0.0.7.',
     es_ES:
-      'Upstream v0.0.7: gran ronda de endurecimiento de seguridad — correcciones de nodo, RPC, minero y CLI/GUI de multifirma (P0/P1), endurecimiento profundo de P2P/cadena/billetera/pool/CI y una GUI de escritorio renovada. Las billeteras existentes se actualizan en el sitio — instala encima, nunca desinstales.',
+      'Endurecimiento del paquete a partir de una revisión externa: la descarga de KasmVNC ahora está fijada por suma de verificación (SHA-256 comprobado en la compilación), la toolchain de Rust fijada a 1.101.0 para compilaciones reproducibles, el archivo de frase de contraseña en texto plano de versiones antiguas se limpia automáticamente, y el README incluye una sección de Notas de Seguridad (realidad de billetera caliente, aviso de HTTP plano en LAN, guía de CPU del minero). Upstream sigue en v0.0.7.',
     de_DE:
-      'Upstream v0.0.7: große Sicherheits-Härtungsrunde — Fehlerbehebungen an Node, RPC, Miner und Multisig-CLI/GUI (P0/P1), tiefgehende Härtung von P2P/Chain/Wallet/Pool/CI sowie ein überarbeitetes Desktop-GUI. Bestehende Wallets werden direkt aktualisiert — darüber installieren, nie deinstallieren.',
+      'Pakethärtung aus externem Review: KasmVNC-Download jetzt mit Prüfsumme verankert (SHA-256 beim Build geprüft), Rust-Toolchain auf 1.101.0 festgelegt für reproduzierbare Builds, veraltete Klartext-Passphrase-Datei alter Versionen wird automatisch entfernt, und das README erhält einen Sicherheitshinweis-Abschnitt (Hot-Wallet-Realität, Klartext-HTTP-Warnung im LAN, Miner-CPU-Hinweise). Upstream bleibt v0.0.7.',
     pl_PL:
-      'Upstream v0.0.7: duża runda utwardzania bezpieczeństwa — poprawki węzła, RPC, koparki oraz CLI/GUI multisig (P0/P1), pogłębione utwardzenie P2P/łańcucha/portfela/puli/CI i odświeżone GUI. Istniejące portfele aktualizują się w miejscu — instaluj na wierzchu, nigdy nie odinstalowuj.',
+      'Utwardzenie pakietu po zewnętrznej recenzji: pobieranie KasmVNC teraz z przypiętą sumą kontrolną (SHA-256 weryfikowane przy budowie), toolchain Rust przypięty do 1.101.0 dla odtwarzalnych buildów, nieaktualny plik z hasłem w jawnym tekście ze starych wersji jest automatycznie usuwany, a README zyskało sekcję Uwagi Bezpieczeństwa (rzeczywistość portfela hot, ostrzeżenie o jawnym HTTP w LAN, wskazówki CPU koparki). Upstream bez zmian — v0.0.7.',
     fr_FR:
-      'Upstream v0.0.7 : grande vague de durcissement de sécurité — correctifs nœud, RPC, mineur et CLI/GUI multisig (P0/P1), durcissement approfondi P2P/chaîne/portefeuille/pool/CI et une GUI de bureau repensée. Les portefeuilles existants se mettent à jour sur place — réinstallez par-dessus, ne désinstallez jamais.',
+      'Durcissement du paquet issu d’une revue externe : téléchargement de KasmVNC désormais épinglé par somme de contrôle (SHA-256 vérifié à la construction), toolchain Rust épinglée à 1.101.0 pour des builds reproductibles, nettoyage automatique du fichier de phrase secrète en clair des anciennes versions, et une section Notes de sécurité dans le README (réalité hot wallet, avertissement HTTP en clair sur le LAN, conseils CPU du mineur). Upstream reste en v0.0.7.',
   },
   migrations: {
     up: async ({ effects }) => {},

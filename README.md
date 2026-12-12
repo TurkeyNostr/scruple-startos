@@ -84,6 +84,14 @@ The service reports ready when both the KasmVNC web interface (`:6901`) and the 
 
 Package backups include the node data and the encrypted wallet, but deliberately **exclude** the stored wallet passphrase — a backup that could decrypt the wallet would defeat its at-rest encryption. **The mnemonic is the only real backup.**
 
+## Security Notes
+
+Read this before putting real funds on the box:
+
+- **Treat the box like a hot wallet.** The wallet is encrypted at rest, but the GUI unlocks it in a live desktop session and the node talks to the network. Any compromise of the StartOS host or its admin session is game over for the funds — exactly like any always-online wallet. Keep life-changing amounts in cold storage; this box is for a working balance and mining payouts.
+- **The web UI speaks plain HTTP on your LAN** (port 6901, VNC password included). StartOS's own dashboard connection is encrypted; the hop from the StartOS gateway to your browser over the LAN is not. This is acceptable on a home LAN you control; **do not port-forward 6901 or expose it publicly.** A native HTTPS mode for the streamed GUI is on the roadmap.
+- **The miner competes for CPU.** RandomX wants every core it can get; the embedded GUI miner and the LAN miners are yours to thread-limit, and an unbounded choice starves every other service on a shared StartOS box. Set `--threads` deliberately on LAN miners (the guide's examples use a modest count for this reason) and keep the GUI miner's thread count honest too — watch the box's CPU graph the first time you mine.
+
 ## Limitations & Differences
 
 - Scruple is brand-new, unaudited alpha software. The crypto-critical dependencies (`sqisign-rs`, `randomx-rs`) have no known audits; SQIsign is a NIST Round-3 candidate, not a finalized standard. One DNS seed, one author, near-zero peer network.
