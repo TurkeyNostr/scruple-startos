@@ -32,7 +32,7 @@ ENV PATH=/root/.cargo/bin:$PATH
 # Upstream v0.0.6 (2026-12-09). Bump reviewed: crypto.rs/wallet.rs = Zeroizing
 # hygiene only (format compatible); rpc.rs = optional static token, cookie still
 # default (allowlist proxy unchanged); pool.rs ships as-is (option 2).
-ARG SCRUPLE_REF=153f59f5d04aca57f52b8c549892c8d08be22210
+ARG SCRUPLE_REF=3a92cb1f1657b0bc10237f4e6d85651565ebb11e
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
