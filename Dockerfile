@@ -32,6 +32,12 @@ ENV PATH=/root/.cargo/bin:$PATH
 # Upstream v0.0.6 (2026-12-09). Bump reviewed: crypto.rs/wallet.rs = Zeroizing
 # hygiene only (format compatible); rpc.rs = optional static token, cookie still
 # default (allowlist proxy unchanged); pool.rs ships as-is (option 2).
+# Upstream pin: RELEASE TAGS ONLY (policy 2026-12-13, user decision) — never
+# moving HEAD. v0.0.7 delta reviewed 2026-12-13: security PRs #41/#42 (P0/P1
+# node/RPC/miner/multisig + Phase-3 P2 P2P/chain/wallet/pool/CI), GUI overhaul
+# PR #34, release chores. crypto.rs/types.rs/codec.rs ZERO drift vs v0.0.6;
+# wallet.rs PartialTx changes additive-only (4 MiB cap, sig-count cap,
+# dup-sig-entry rejection, signer-slot caps) — wire format + sighash unchanged.
 ARG SCRUPLE_REF=3a92cb1f1657b0bc10237f4e6d85651565ebb11e
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
