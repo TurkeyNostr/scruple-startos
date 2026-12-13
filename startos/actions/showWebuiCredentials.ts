@@ -43,7 +43,7 @@ export const showWebuiCredentials = sdk.Action.withoutInput(
             description: i18n(
               'The name you log into the streamed desktop with. Only affects the web UI, not your StartOS.',
             ),
-            value: s.webuiUser || 'scruple',
+            value: user,
             copyable: true,
             masked: false,
             qr: false,
