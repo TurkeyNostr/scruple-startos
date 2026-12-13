@@ -27,8 +27,9 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then \
 # Rust toolchain PINNED to a specific stable (feedback 2026-12-13: builds must
 # be reproducible — a moving "stable" means a later rebuild uses a different
 # compiler). Upstream has no rust-toolchain.toml and declares no rust-version
-# minimum (edition 2021); 1.101.0 is the stable line v0.0.7's CI builds used.
-ARG RUST_VERSION=1.101.0
+# minimum (edition 2021); 1.100.1 is the latest published stable toolchain
+# (1.101.0 does not exist on rustup — verified 404 before pinning).
+ARG RUST_VERSION=1.100.1
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --profile minimal --default-toolchain "$RUST_VERSION"
 ENV PATH=/root/.cargo/bin:$PATH
