@@ -78,7 +78,7 @@ The gateway is an **allowlist proxy**: LAN miners may only call `info`, `get_blo
 
 ## Health Checks
 
-The service reports ready when both the KasmVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer. The web UI login is the one you chose in the first-install **Set Web UI Login** task (or under **Configure Node**) — it is stored at `webui-credentials.txt` on the package volume. Until a login is set, the web interface shows a lock page instead of the GUI.
+The service reports ready when both the KasmVNC web interface (`:6901`) and the LAN mining gateway (`:18339`) answer. The web UI login is provisioned automatically at install: a strong random password is generated on first start (view it any time under **Show Web UI Credentials**, replace it under **Set Web UI Login** or **Configure Node**). It is stored at `webui-credentials.txt` on the package volume. The web interface is password-protected from its very first boot — there is no unauthenticated setup window. On Umbrel or plain docker, the generated login is printed to the service log, or set your own via the `SCRUPLE_WEBUI_PASS` environment variable.
 
 ## Backups & Restore
 
@@ -89,6 +89,7 @@ Package backups include the node data and the encrypted wallet, but deliberately
 Read this before putting real funds on the box:
 
 - **Treat the box like a hot wallet.** The wallet is encrypted at rest, but the GUI unlocks it in a live desktop session and the node talks to the network. Any compromise of the StartOS host or its admin session is game over for the funds — exactly like any always-online wallet. Keep life-changing amounts in cold storage; this box is for a working balance and mining payouts.
+- **The web UI login is generated, not chosen, on first boot** (Wasabi StartOS-package style). A strong random password is provisioned at install so the interface is never exposed unauthenticated — an attacker on the LAN cannot race you to a "choose your password" form because no such form exists. Read the generated password under **Show Web UI Credentials**; replace it under **Set Web UI Login** if you prefer your own. The wallet passphrase remains always user-chosen in the GUI.
 - **The web UI speaks plain HTTP on your LAN** (port 6901, VNC password included). StartOS's own dashboard connection is encrypted; the hop from the StartOS gateway to your browser over the LAN is not. This is acceptable on a home LAN you control; **do not port-forward 6901 or expose it publicly.** A native HTTPS mode for the streamed GUI is on the roadmap.
 - **The miner competes for CPU.** RandomX wants every core it can get; the embedded GUI miner and the LAN miners are yours to thread-limit, and an unbounded choice starves every other service on a shared StartOS box. Set `--threads` deliberately on LAN miners (the guide's examples use a modest count for this reason) and keep the GUI miner's thread count honest too — watch the box's CPU graph the first time you mine.
 

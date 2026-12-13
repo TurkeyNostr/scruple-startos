@@ -2,6 +2,7 @@ import { sdk } from '../sdk'
 import { lanMiningGuide } from './lanMiningGuide'
 import { setNodeOptions } from './setNodeOptions'
 import { setWebuiLogin } from './setWebuiLogin'
+import { showWebuiCredentials } from './showWebuiCredentials'
 import { toggleLanPool } from './toggleLanPool'
 
 // The GUI is the primary wallet surface (upstream scruple-gui covers
@@ -12,5 +13,6 @@ import { toggleLanPool } from './toggleLanPool'
 export const actions = sdk.Actions.of()
   .addAction(setNodeOptions)
   .addAction(setWebuiLogin)
+  .addAction(showWebuiCredentials)
   .addAction(toggleLanPool)
   .addAction(lanMiningGuide)

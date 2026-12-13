@@ -29,11 +29,14 @@ fi
   # the read_dir error). Guarantee it exists and is owned by the GUI user.
   mkdir -p "$DATA_DIR/wallets"
   [ "$(id -u)" = "0" ] && chown scruple:scruple "$DATA_DIR/wallets"
-  # v0.1.3 hygiene (external review 2026-12-13): older package versions stored
-  # the wallet passphrase in plaintext at the volume root for the (since
-  # removed) StartOS wallet actions. Nothing reads it anymore — the passphrase
-  # lives only in the GUI session — so a leftover file is dead attack surface.
-  # Delete it if present; the GUI passphrase flow never uses this path.
+  # v0.1.3 hygiene (external review 2026-12-13, path corrected by audit):
+  # older package versions stored the wallet passphrase in plaintext at the
+  # VOLUME ROOT via the (since removed) StartOS wallet actions
+  # (fileModel: sdk.volumes.main + './wallet-secrets.json' → /data/…), while
+  # the GUI's own data dir is /data/<network>/. Nothing reads it anymore —
+  # the passphrase lives only in the GUI session — so a leftover file is
+  # dead attack surface. Delete both candidate paths.
+  rm -f /data/wallet-secrets.json 2>/dev/null || true
   rm -f "$DATA_DIR/wallet-secrets.json" 2>/dev/null || true
 
 # StartOS re-runs this entrypoint in the SAME container after a daemon crash,
@@ -76,14 +79,18 @@ export DISPLAY=:0
 #      and image upgrades.
 #   2. Otherwise the credential file on the persistent volume keeps the
 #      existing login stable.
-#   3. On a fresh volume with no user-set password, the GUI stays LOCKED:
-#      nothing is auto-generated. The first-install task (Set Web UI Login)
-#      collects the credentials; saving it restarts the service and the real
-#      GUI comes up. A placeholder page on the UI port points the way.
+#   3. On a fresh volume with nothing from the platform config, a strong
+#      RANDOM login is generated and printed to the service log (Wasabi
+#      StartOS-style provisioning, user decision 2026-12-13). The web UI is
+#      password-protected from its very first boot — there is no
+#      unauthenticated setup window for a LAN attacker to race. StartOS
+#      users view/replace the login via the package actions (Show Web UI
+#      Credentials / Set Web UI Login); on Umbrel/plain docker it lives in
+#      this log line and SCRUPLE_WEBUI_PASS in the compose file.
 # The [diag] block below surfaces the login in the StartOS service log.
 CRED_FILE="$DATA_DIR/webui-credentials.txt"
 WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
-# Default-empty under `set -u`: in setup-form mode (Umbrel) no pass is set and
+# Default-empty under `set -u`: with no platform-configured pass (Umbrel)
 # the bare read below would abort the entrypoint (dash: "parameter not set").
 : "${SCRUPLE_WEBUI_PASS:=}"
 # Defensive: the username goes into a passwd file and a shell-free printf,
@@ -104,21 +111,36 @@ if [ -n "$SCRUPLE_WEBUI_PASS" ]; then
   fi
 fi
 if [ ! -f "$CRED_FILE" ]; then
-  # No env password and no cred file = fresh volume, user has not chosen a
-  # login yet. Gate the GUI instead of auto-generating one.
-  GATED=1
-  echo "[diag] web UI locked: no user-set login yet — complete the 'Set Web UI Login' task to unlock the GUI"
+  # No env password and no cred file = fresh volume (Umbrel/plain docker —
+  # on StartOS the init phase has already provisioned one into the store,
+  # which arrives here as SCRUPLE_WEBUI_PASS). Generate a strong random
+  # login and print it to the service log — the retrieval surface on
+  # platforms without action UIs. 20 chars of a-z0-9 ≈ 119 bits.
+  WEBUI_PASS="$(head -c 64 /dev/urandom | tr -dc 'a-z0-9' | head -c 20)"
+  while [ "${#WEBUI_PASS}" -lt 20 ]; do
+    # tr can theoretically under-deliver on a short read; keep drawing.
+    WEBUI_PASS="$WEBUI_PASS$(head -c 64 /dev/urandom | tr -dc 'a-z0-9' | head -c 20)"
+    WEBUI_PASS="$(printf '%s' "$WEBUI_PASS" | head -c 20)"
+  done
+  {
+    printf 'Scruple web UI login (KasmVNC)\n'
+    printf 'user: %s\n' "$WEBUI_USER"
+    printf 'password: %s\n' "$WEBUI_PASS"
+  } > "$CRED_FILE"
+  echo "[setup] generated web UI login — user: $WEBUI_USER  password: $WEBUI_PASS"
+  echo "[setup] (change it via SCRUPLE_WEBUI_PASS or the Set Web UI Login action)"
+  GATED=0
 else
   GATED=0
 fi
 [ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE" 2>/dev/null || true
-# `|| true`: on a fresh volume (setup-form mode) the file doesn't exist yet;
+# `|| true`: on a fresh volume the file may not exist yet (checked below);
 # without it the failed sed's exit status kills the script under `set -e`
 # right after the locked diag — restart loop, form never starts.
 WEBUI_PASS="$(sed -n 's/^password: //p' "$CRED_FILE" 2>/dev/null || true)"
-# The cred file is the source of truth for BOTH fields: the setup form
-# (Umbrel) writes the user's CHOSEN username there, while SCRUPLE_WEBUI_USER
-# only carries the StartOS config value. Parse-and-override so the login
+# The cred file is the source of truth for BOTH fields: it may carry a
+# username chosen under Set Web UI Login, while SCRUPLE_WEBUI_USER only
+# carries the platform config value. Parse-and-override so the login
 # provisioned for KasmVNC matches what's actually in the file — otherwise a
 # user who picked their own username can never log in with it.
 WEBUI_USER_FILE="$(sed -n 's/^user: //p' "$CRED_FILE" 2>/dev/null || true)"
@@ -184,34 +206,22 @@ esac
 #   -interface/-websocketPort: serve the LAN on the StartOS UI port 6901.
 # -xkbdir pins the keymap source (same reason as the old Xvfb flags).
 if [ "$GATED" = 1 ]; then
-  # GUI locked: no user-set login yet. Nothing is ever auto-generated.
-  #   - Default (StartOS): a static placeholder explains the "Set Web UI
-  #     Login" task; saving it restarts the daemon and this becomes the GUI.
-  #   - SCRUPLE_SETUP_FORM=1 (Umbrel / plain docker): a first-run FORM lets
-  #     the user pick their own login in the browser. A valid POST writes
-  #     the credential file and the setup server exits 0 — the container
-  #     restart policy re-runs this entrypoint, which then finds the file.
+  # GUI locked: this now only happens if kasmvncpasswd provisioning failed
+  # above (defense in depth) — a fresh volume ALWAYS has a generated login.
+  # Static placeholder points the user at the recovery paths.
   mkdir -p /tmp/webui-gate
-  if [ "${SCRUPLE_SETUP_FORM:=0}" = "1" ]; then
-    echo "[diag] first-run setup form mode: serving login form on 6901"
-    $DROP env SCRUPLE_SETUP_CRED_PATH="$CRED_FILE" \
-      SCRUPLE_WEBUI_USER="$WEBUI_USER" \
-      python3 /usr/local/bin/webui-setup.py &
-    SETUP_PID=$!
-  else
   cat > /tmp/webui-gate/index.html <<'HTML'
 <!doctype html><html><head><meta charset="utf-8"><title>Scruple — web UI locked</title>
 <style>body{background:#14171c;color:#e6e6e6;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0}main{max-width:34rem;padding:2rem;text-align:center;line-height:1.5}code{background:#242a33;padding:.2em .5em;border-radius:.3em}</style></head>
 <body><main>
 <h1>🔒 Scruple web UI is locked</h1>
-<p>Set your login first:<br>StartOS → Scruple → <b>Tasks</b> → <b>Set Web UI Login</b>.<br>Saving restarts the service and this page becomes the wallet GUI.</p>
-<p>Interfaz bloqueada: configura tu usuario y contraseña en<br>StartOS → Scruple → <b>Tareas</b> → <b>Set Web UI Login</b>.</p>
+<p>Something went wrong provisioning the web UI login. Check the service log for the generated login, or set a new one:<br>StartOS → Scruple → <b>Actions</b> → <b>Set Web UI Login</b>.<br>Saving restarts the service and this page becomes the wallet GUI.</p>
+<p>Algo falló al configurar el acceso. Consulta el registro del servicio o establece uno nuevo en StartOS → Scruple → <b>Acciones</b> → <b>Set Web UI Login</b>.</p>
 </main></body></html>
 HTML
   echo "[diag] serving webui-gate placeholder on 6901"
   $DROP python3 -m http.server 6901 --bind 0.0.0.0 --directory /tmp/webui-gate &
   SETUP_PID=$!
-  fi
 else
   $DROP Xkasmvnc :0 -geometry 1280x800 -depth 24 \
     -websocketPort 6901 -interface 0.0.0.0 -UseIPv6 0 -SendPrimary 1 \
@@ -271,12 +281,9 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if [ "$GATED" = 1 ]; then
-  # Supervisor wait on the setup form / placeholder server. In form mode the
-  # server exits 0 after a valid POST; the cleanup trap tears down the other
-  # children and the shell exits, letting the container restart policy
-  # re-run this entrypoint with the credential file in place.
-  # In placeholder mode (StartOS) saving the login task restarts the daemon
-  # the same way it always has.
+  # Supervisor wait on the placeholder server (only reachable when
+  # kasmvncpasswd provisioning failed). Completing the Set Web UI Login
+  # action on StartOS restarts the daemon, which retries provisioning.
   wait "$SETUP_PID" || exit $?
 else
   $DROP scruple-gui "$@" &

@@ -56,6 +56,11 @@ const dict = {
   'Choose the login for the streamed desktop web UI. This password-protects your wallet GUI. You can change it later under Configure Node.': 83,
   'The web UI stays locked until you set this. At least 6 characters. Stored on the package volume.': 84,
   'Set your web UI login to unlock the wallet GUI': 85,
+  'A strong random password is pre-filled — keep it or replace it. Minimum 6 characters. Stored on the package volume.': 86,
+  'Show Web UI Credentials': 87,
+  'Show the username and password for the streamed desktop web UI.': 88,
+  'Web UI Credentials': 89,
+  'Generated at install. Replace it under Set Web UI Login.': 90,
 } as const
 
 /**
