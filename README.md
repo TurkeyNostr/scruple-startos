@@ -82,7 +82,7 @@ The service reports ready when both the KasmVNC web interface (`:6901`) and the 
 
 ## Backups & Restore
 
-Package backups include the node data and the encrypted wallet, but deliberately **exclude** the stored wallet passphrase — a backup that could decrypt the wallet would defeat its at-rest encryption. **The mnemonic is the only real backup.**
+Package backups include the node data and the encrypted wallet, but deliberately **exclude** the stored wallet passphrase and the web UI login (`webui-credentials.txt`) — a backup that could decrypt the wallet would defeat its at-rest encryption, and one containing the GUI password would let anyone holding the archive open the desktop. **The mnemonic is the only real backup.** After a restore the service generates a fresh random web UI login on first start and prints it to the service log (also visible under **Show Web UI Credentials**); the wallet itself is recovered with the mnemonic.
 
 ## Security Notes
 
