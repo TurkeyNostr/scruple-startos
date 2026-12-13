@@ -53,6 +53,7 @@ export default {
     88: 'Muestra el usuario y la contraseña de la interfaz web del escritorio transmitido.',
     89: 'Credenciales de la interfaz web',
     90: 'Generada al instalar. Cámbiala en Establecer inicio de sesión de la interfaz web.',
+    91: 'Se genera al primer arranque del servicio: inícialo una vez y vuelve a consultar aquí.',
   },
   de_DE: {
     0: 'Starte Scruple!',
@@ -106,6 +107,7 @@ export default {
     88: 'Zeigt Benutzernamen und Passwort für die gestreamte Desktop-Web-UI.',
     89: 'Web-UI-Anmeldedaten',
     90: 'Bei der Installation erzeugt. Ändere sie unter Web-UI-Anmeldung festlegen.',
+    91: 'Wird beim ersten Dienststart erzeugt — starte den Dienst einmal und sieh hier nochmal nach.',
   },
   pl_PL: {
     0: 'Uruchamianie Scruple!',
@@ -159,6 +161,7 @@ export default {
     88: 'Pokazuje nazwę użytkownika i hasło do przesyłanego pulpitu.',
     89: 'Dane logowania interfejsu WWW',
     90: 'Wygenerowane przy instalacji. Zmień je w Ustaw logowanie interfejsu WWW.',
+    91: 'Generowane przy pierwszym uruchomieniu usługi — uruchom ją raz i wróć tutaj.',
   },
   fr_FR: {
     0: 'Démarrage de Scruple !',
@@ -212,5 +215,6 @@ export default {
     88: "Affiche le nom d'utilisateur et le mot de passe de l'interface web du bureau diffusé.",
     89: "Identifiants de l'interface web",
     90: "Généré à l'installation. Modifiez-le dans Définir la connexion à l'interface web.",
+    91: 'Généré au premier démarrage du service — démarrez-le une fois, puis revenez ici.',
   },
 } satisfies Record<string, LangDict>

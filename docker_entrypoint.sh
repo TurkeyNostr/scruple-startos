@@ -48,7 +48,7 @@ for D in /proc/[0-9]*; do
   [ "$(basename "$D")" = "$$" ] && continue
   CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
   case "$CMD" in
-    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*)
+    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*|*scruple-gui*|*openbox*)
       kill "${D#/proc/}" 2>/dev/null || true
       ;;
   esac
@@ -58,7 +58,7 @@ for D in /proc/[0-9]*; do
   [ "$(basename "$D")" = "$$" ] && continue
   CMD="$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null)" || continue
   case "$CMD" in
-    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*)
+    *Xkasmvnc*|*Xvfb*|*x11vnc*|*websockify*|*kasmvnc*|*scruple-pool-proxy*|*python3*|*scruple-gui*|*openbox*)
       kill -9 "${D#/proc/}" 2>/dev/null || true
       ;;
   esac
@@ -134,6 +134,9 @@ else
   GATED=0
 fi
 [ "$(id -u)" = "0" ] && chown scruple:scruple "$CRED_FILE" 2>/dev/null || true
+# 0600: the plaintext GUI login must not be world-readable inside the
+# container (audit pass 2, INFO). Owner (scruple after chown) can read it.
+chmod 600 "$CRED_FILE" 2>/dev/null || true
 # `|| true`: on a fresh volume the file may not exist yet (checked below);
 # without it the failed sed's exit status kills the script under `set -e`
 # right after the locked diag — restart loop, form never starts.

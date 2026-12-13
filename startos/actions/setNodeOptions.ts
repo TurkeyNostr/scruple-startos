@@ -1,6 +1,7 @@
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
+import { credFileText, webuiCredentialsFile } from '../fileModels/webuiCredentials.txt'
 
 const { InputSpec, Value, Variants } = sdk
 
@@ -86,19 +87,27 @@ export const setNodeOptions = sdk.Action.withInput(
       network: 'mainnet' as const,
       mode: { selection: 'full' as const },
       webuiUser: 'scruple',
-      webuiPass: '',
     }
     return { mode: s.mode, network: s.network, webuiUser: s.webuiUser || 'scruple' }
   },
   async ({ effects, input }) => {
+    const user = (input.webuiUser || 'scruple').trim() || 'scruple'
     // An empty password field means "keep the current login" — never
     // blank out or regenerate a working credential by saving the form.
-    const next: Record<string, unknown> = {
+    // A new password goes to the credential FILE (excluded from backups),
+    // never the store (audit pass 1, MEDIUM); the revision bump makes
+    // main.ts re-render the daemon so the entrypoint applies it.
+    if (input.webuiPass) {
+      await webuiCredentialsFile.write(effects, credFileText(user, input.webuiPass))
+    }
+    const cur = await storeJson.read().once()
+    return storeJson.merge(effects, {
       network: input.network,
       mode: input.mode,
-      webuiUser: (input.webuiUser || 'scruple').trim() || 'scruple',
-    }
-    if (input.webuiPass) next.webuiPass = input.webuiPass
-    return storeJson.merge(effects, next)
+      webuiUser: user,
+      webuiLoginRev: input.webuiPass
+        ? ((cur?.webuiLoginRev ?? 0) as number) + 1
+        : ((cur?.webuiLoginRev ?? 0) as number),
+    })
   },
 )

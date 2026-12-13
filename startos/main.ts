@@ -14,14 +14,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
       mode: s.mode,
       lanPool: s.lanPool,
       webuiUser: s.webuiUser,
-      webuiPass: s.webuiPass,
     }))
     .const(effects)) ?? {
     network: 'mainnet' as const,
     mode: { selection: 'full' as const },
     lanPool: false,
     webuiUser: 'scruple',
-    webuiPass: '',
   }
 
   return sdk.Daemons.of(effects).addDaemon('gui', {
@@ -46,8 +44,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
         ),
         SCRUPLE_LAN_POOL: options.lanPool ? '1' : '0',
         SCRUPLE_WEBUI_USER: options.webuiUser || 'scruple',
-        // Empty = entrypoint keeps whatever credential the volume holds.
-        SCRUPLE_WEBUI_PASS: options.webuiPass ?? '',
+        // The password is intentionally NOT passed as env: it lives only in
+        // webui-credentials.txt on the volume (audit pass 1 — env in the
+        // daemon spec is readable via the StartOS UI, and store.json leaked
+        // into backups). The entrypoint reads the file directly.
       },
     },
     // The daemon serves the KasmVNC web client on uiPort, and the LAN mining

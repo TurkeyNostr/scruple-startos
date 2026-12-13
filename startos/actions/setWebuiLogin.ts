@@ -1,13 +1,20 @@
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
+import { credFileText, webuiCredentialsFile } from '../fileModels/webuiCredentials.txt'
 
 const { InputSpec, Value } = sdk
 
-// Focused first-install action: only the web UI login. The first-install task
-// (init/webuiLoginTask.ts) points here, so its semantics are deliberately
-// stricter than Configure Node's — the password is REQUIRED here, because
-// completing this form is what clears the task.
+// Focused first-install action: only the web UI login. Since Option B the
+// login is auto-provisioned, so this is now purely optional customization —
+// keep the pre-filled random value or type your own.
+//
+// The password is written straight to webui-credentials.txt (EXCLUDED from
+// backups) and NEVER to store.json (audit pass 1, MEDIUM: store.json ships
+// in backups, so persisting the plaintext password there defeated the
+// credential-file exclusion). Bumping webuiLoginRev makes main.ts re-render
+// the daemon, which restarts the container and lets the entrypoint apply
+// the new login via kasmvncpasswd.
 export const inputSpec = InputSpec.of({
   webuiUser: Value.text({
     name: i18n('Web UI username'),
@@ -46,15 +53,19 @@ export const setWebuiLogin = sdk.Action.withInput(
   }),
   inputSpec,
   async ({ effects }) => {
-    const s = (await storeJson.read().const(effects)) ?? {
-      webuiUser: 'scruple',
-    }
-    return { webuiUser: s.webuiUser || 'scruple' }
+    // Pre-fill the username from the credential file, not the store — the
+    // file is the single source of truth.
+    const raw = await webuiCredentialsFile.read().once()
+    const user = /^user: (.*)$/m.exec(raw ?? '')?.[1]?.trim()
+    return { webuiUser: user || 'scruple' }
   },
   async ({ effects, input }) => {
+    const user = (input.webuiUser || 'scruple').trim() || 'scruple'
+    await webuiCredentialsFile.write(effects, credFileText(user, input.webuiPass))
+    const cur = await storeJson.read().once()
     return storeJson.merge(effects, {
-      webuiUser: (input.webuiUser || 'scruple').trim() || 'scruple',
-      webuiPass: input.webuiPass,
+      webuiUser: user,
+      webuiLoginRev: ((cur?.webuiLoginRev ?? 0) as number) + 1,
     })
   },
 )

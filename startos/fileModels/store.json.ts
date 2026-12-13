@@ -21,16 +21,13 @@ const shape = z.looseObject({
   // LAN mining gateway (allowlisted RPC proxy for upstream's headless
   // miner). Off by default; toggling restarts the daemon via main.ts env.
   lanPool: z.boolean().catch(false),
-  // KasmVNC web UI login. Empty password = "keep whatever login the volume
-  // already has". When the volume has no login either, the UI stays locked
-  // behind the placeholder page until the first-install task sets one.
-  // Min length 6 is what kasmvncpasswd accepts; invalid input falls back to
-  // the empty (keep-existing) behaviour.
+  // KasmVNC web UI username (not secret). The PASSWORD lives only in
+  // webui-credentials.txt (excluded from backups) — it used to be persisted
+  // here, which leaked it into every backup (audit pass 1, MEDIUM);
+  // webuiLoginTask migrates old volumes. Bump webuiLoginRev to make main.ts
+  // re-render the daemon (restart) after writing the credential file.
   webuiUser: z.string().catch('scruple'),
-  webuiPass: z
-    .string()
-    .refine((p) => p === '' || p.length >= 6)
-    .catch(''),
+  webuiLoginRev: z.number().int().catch(0),
 })
 
 export const storeJson = FileHelper.json(

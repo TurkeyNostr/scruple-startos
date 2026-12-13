@@ -61,6 +61,7 @@ const dict = {
   'Show the username and password for the streamed desktop web UI.': 88,
   'Web UI Credentials': 89,
   'Generated at install. Replace it under Set Web UI Login.': 90,
+  'Generated on first service start — start the service once, then check here.': 91,
 } as const
 
 /**

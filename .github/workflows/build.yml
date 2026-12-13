@@ -21,4 +21,4 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     permissions:
       contents: read
-    uses: Start9Labs/start-technologies/.github/workflows/build.yml@master
+    uses: Start9Labs/start-technologies/.github/workflows/build.yml@eeb5f6a4ee21c917adda5078c2c44c37a504955e

@@ -20,6 +20,7 @@ meaningful; when the feature is disabled it answers with a clear JSON
 error instead of proxying.
 """
 
+import html
 import json
 import os
 import urllib.error
@@ -66,7 +67,13 @@ class Handler(BaseHTTPRequestHandler):
                 "<pre>scruple mine --continuous \\\n"
                 "  --rpc {host}:{port} \\\n"
                 "  --to &lt;your xsl1 address&gt; --threads 4 --full-mem</pre>"
-            ).format(host=self.headers.get("Host", "<server-ip>").split(":")[0], port=LISTEN_PORT)
+            ).format(
+                # HTML-escape the client-supplied Host header before it lands
+                # in the rendered page (audit pass 2, LOW — reflected content
+                # on the LAN-exposed status page).
+                host=html.escape(self.headers.get("Host", "<server-ip>").split(":")[0]),
+                port=LISTEN_PORT,
+            )
         else:
             state = "LAN mining is <b>disabled</b>. Enable it on the StartOS server (LAN Mining action)."
         page = (

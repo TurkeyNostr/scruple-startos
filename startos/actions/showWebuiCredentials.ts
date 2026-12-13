@@ -1,6 +1,6 @@
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { storeJson } from '../fileModels/store.json'
+import { webuiCredentialsFile } from '../fileModels/webuiCredentials.txt'
 
 const { InputSpec, Value } = sdk
 
@@ -21,14 +21,19 @@ export const showWebuiCredentials = sdk.Action.withoutInput(
     visibility: 'enabled',
   }),
   async ({ effects }) => {
-    const s = (await storeJson.read().const(effects)) ?? {
-      webuiUser: 'scruple',
-      webuiPass: '',
-    }
+    // Read from the credential FILE, not the store — audit pass 1 moved the
+    // plaintext password out of store.json (backup leak), so the file is
+    // the single source of truth. On a brand-new volume the file appears
+    // when the service first starts.
+    const raw = await webuiCredentialsFile.read().once()
+    const user = /^user: (.*)$/m.exec(raw ?? '')?.[1]?.trim() || 'scruple'
+    const pass = /^password: (.*)$/m.exec(raw ?? '')?.[1]?.trim() || ''
     return {
       version: '1',
       title: i18n('Web UI Credentials'),
-      message: null,
+      message: pass
+        ? null
+        : i18n('Generated on first service start — start the service once, then check here.'),
       result: {
         type: 'group',
         value: [
@@ -50,7 +55,7 @@ export const showWebuiCredentials = sdk.Action.withoutInput(
             description: i18n(
               'Generated at install. Replace it under Set Web UI Login.',
             ),
-            value: s.webuiPass || '',
+            value: pass,
             copyable: true,
             masked: true,
             qr: false,
