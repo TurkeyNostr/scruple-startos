@@ -114,3 +114,7 @@ This package stands on the work of others — thank you:
 ## License
 
 [MIT](./LICENSE), matching upstream Scruple — © 2026 Scruple Developers. This package only adds the StartOS packaging layer.
+
+## Verifying a release
+
+Every release carries a detached minisign signature (`scruple_x86_64.s9pk.minisig`). Public key: `release.minisign.pub`, fingerprint anchored out-of-band (signed note from Turkey's personal Nostr npub). See [VERIFY.md](VERIFY.md) for the exact steps and [RECOVERY.md](RECOVERY.md) for the key-loss drill.
