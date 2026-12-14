@@ -9,7 +9,7 @@ compromised, or used to publish something we didn't build.
 |---|---|
 | Scruple release signer (minisign) | `U0wJqbPfejCqbaIO3nDkgiJC3E3ZHxTKOrHxb2Q9e4/Jdzry9oRxqWzz` (ID `6DAA307ADFB3A909`) |
 | Where the private key lives | GitHub Actions secrets (`MINISIGN_SECRET_KEY` / `MINISIGN_PASSPHRASE`) on `TurkeyNostr/scruple-startos` — write-only, not on any build machine |
-| Out-of-band anchor | Signed Nostr note from Turkey's **personal** npub `npub1s3n9pc7…` (see below) |
+| Out-of-band anchor | Signed Nostr note from Turkey's **personal** npub `npub1s3n9pc7…` — **LIVE** (see below) |
 | Committed public key | `release.minisign.pub` |
 | Infans APK signing key | `infans-release.jks` (rotation/off-box move: planned 2026-12-15) |
 | Infans anchor | APK certificate SHA-256, same Nostr anchor note |
@@ -59,6 +59,20 @@ second place is the signed Nostr anchor note.
 A verifier's rule: a new key fingerprint is valid only if it appears BOTH in
 the repo AND in the signed anchor event from the personal npub. If they
 disagree, stop and ask publicly.
+
+### The live anchor event
+
+```
+event id: 000000363ba28887283eb493063304f7e5192694f2eb8d5f4c84d3893e9f4372
+author:   659a74f6cfbc7c252c58d93452b9d9575e36c464aa6544c6375227c9166a6ed9
+kind:     1, pinned, posted 2026-12-14 (Schnorr sig verified)
+nevent:   nevent1qqsqqqqqxca69zy89qltfycxxvz00egey62096udtaxgf5uf8605xusprpmhxue69uhhyetvv9ujumn0wd68ytnzw45kcep0qgsxtxn57m8mclp993vdjdzjh8v4wh3kc3j25e2yccm4yf7fze4xakgrqsqqqqqp4a40sq
+```
+
+It pins all three fingerprints (Infans APK cert, Scruple s9pk signer for
+v0.1.4+, minisign key) and pre-commits the "sign a new note from THIS npub
+first" rule. Any key rotation updates the anchor FIRST (step 2 above), then
+the release ships.
 
 ## Successor keys (pre-committed escape hatch)
 
