@@ -23,7 +23,7 @@ signer key fingerprint. History:
 | v0.1.1 | `hvsxJNuqkYFDOZW5BGUPxvEqlQLALh/LZVCUYUcYSZ8` |
 | v0.1.2 | `hB0bybnlgpbrOXPbn8tfA0rNEA9FR0fl1mEg7BvjJMU` |
 | v0.1.3 | `PgbRzhw6UWZlDbapxX71OGx5iMSS/ddv8JbqUXfDi3c` |
-| v0.1.4+ | single stable key (in CI secrets; fingerprint published here and in each release's notes once read from the first stable build) |
+| v0.1.4+ | `jgORQHRCxu5//SFixiUw3m1gxTSk8ywgxDRLHu2CFF8` |
 
 The per-release keys above were a build-infrastructure flaw (issue #2):
 CI generated a throwaway signing key per run. From v0.1.4 one persistent
