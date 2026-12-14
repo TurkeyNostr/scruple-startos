@@ -103,6 +103,15 @@ if [ ! -f "$CRED_FILE" ] && [ -f "$LEGACY_CRED_FILE" ]; then
   mv "$LEGACY_CRED_FILE" "$CRED_FILE"
   echo "[setup] migrated web UI credentials from $LEGACY_CRED_FILE to $CRED_FILE"
 fi
+# Audit re-run 2026-12-15: when BOTH copies exist (the exact state issue #1
+# created — an action wrote the root file while the pre-fix entrypoint kept
+# the subdir copy), the root file is authoritative. Delete the stale subdir
+# copy so no plaintext credential survives outside the single source of
+# truth. (if-form: a bare `cond && rm` under set -e would abort the
+# entrypoint on volumes where the root file is somehow absent.)
+if [ -f "$CRED_FILE" ]; then
+  rm -f "$LEGACY_CRED_FILE" 2>/dev/null || true
+fi
 WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
 # Default-empty under `set -u`: with no platform-configured pass (Umbrel)
 # the bare read below would abort the entrypoint (dash: "parameter not set").
