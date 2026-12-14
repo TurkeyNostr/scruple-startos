@@ -22,7 +22,9 @@ jobs:
     permissions:
       contents: read
     uses: https://github.com/Start9Labs/start-technologies/.forgejo/workflows/build.yml@eeb5f6a4ee21c917adda5078c2c44c37a504955e
-    runs-on: ubuntu-latest
+    # Stable s9pk signing identity — see .github/workflows/build.yml.
+    secrets:
+      DEV_KEY: ${{ secrets.DEV_KEY }}
   # Detached minisign signature over every release s9pk.
   #
   # The signing key lives ONLY in repo Actions secrets (MINISIGN_SECRET_KEY,

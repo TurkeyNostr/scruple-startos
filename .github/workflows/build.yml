@@ -22,6 +22,14 @@ jobs:
     permissions:
       contents: read
     uses: Start9Labs/start-technologies/.github/workflows/build.yml@eeb5f6a4ee21c917adda5078c2c44c37a504955e
+    # Stable s9pk signing identity (issue #2: without DEV_KEY the reusable
+    # workflow runs `start-cli init-key` per run — a fresh signer key every
+    # release, so StartOS's trust prompt shows a new unknown key each update).
+    # DEV_KEY is uploaded once to Actions secrets (write-only); its SPKI
+    # SHA-256 fingerprint is published in VERIFY.md and the release notes,
+    # and anchored out-of-band (signed note from the owner's personal npub).
+    secrets:
+      DEV_KEY: ${{ secrets.DEV_KEY }}
   # Detached minisign signature over every release s9pk.
   #
   # The signing key lives ONLY in repo Actions secrets (MINISIGN_SECRET_KEY,

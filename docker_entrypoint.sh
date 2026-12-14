@@ -73,22 +73,36 @@ chmod 1777 /tmp/.X11-unix
 # The GUI is a real X11 client — it must look at the virtual display.
 export DISPLAY=:0
 
-# Web UI credentials (KasmVNC login). Priority:
-#   1. A password set in the Config tab or the Set Web UI Login task (env)
-#      wins and is persisted — so the login the user chose survives re-syncs
-#      and image upgrades.
-#   2. Otherwise the credential file on the persistent volume keeps the
-#      existing login stable.
-#   3. On a fresh volume with nothing from the platform config, a strong
-#      RANDOM login is generated and printed to the service log (Wasabi
-#      StartOS-style provisioning, user decision 2026-12-13). The web UI is
+# Web UI credentials (KasmVNC login). SINGLE SOURCE OF TRUTH:
+#   /data/webui-credentials.txt — the volume ROOT, the same path the
+#   Set Web UI Login / Show Web UI Credentials actions and the init
+#   migration read and write (fileModel: sdk.volumes.main +
+#   './webui-credentials.txt'). Issue #1 (2026-12-14): this entrypoint used
+#   to keep its copy in the NETWORK SUBDIR (/data/<network>/), so the
+#   action's new login was written where the entrypoint never looked — the
+#   change never survived a restart and "Show" displayed a password KasmVNC
+#   rejected. Both now use the root path; the subdir copy is migrated up on
+#   first boot so existing installs keep their login.
+#   Priority:
+#   1. The credential file itself (written by the actions, by the migration
+#      below from a pre-fix install, or by SCRUPLE_WEBUI_PASS on
+#      Umbrel/plain docker — see below).
+#   2. On a fresh volume with no file at all, a strong RANDOM login is
+#      generated and printed to the service log (Wasabi StartOS-style
+#      provisioning, user decision 2026-12-13). The web UI is
 #      password-protected from its very first boot — there is no
 #      unauthenticated setup window for a LAN attacker to race. StartOS
 #      users view/replace the login via the package actions (Show Web UI
 #      Credentials / Set Web UI Login); on Umbrel/plain docker it lives in
 #      this log line and SCRUPLE_WEBUI_PASS in the compose file.
-# The [diag] block below surfaces the login in the StartOS service log.
-CRED_FILE="$DATA_DIR/webui-credentials.txt"
+# The [diag] block below surfaces the login state in the service log.
+CRED_FILE="/data/webui-credentials.txt"
+LEGACY_CRED_FILE="$DATA_DIR/webui-credentials.txt"
+# One-time migration up from the pre-fix network-subdir location.
+if [ ! -f "$CRED_FILE" ] && [ -f "$LEGACY_CRED_FILE" ]; then
+  mv "$LEGACY_CRED_FILE" "$CRED_FILE"
+  echo "[setup] migrated web UI credentials from $LEGACY_CRED_FILE to $CRED_FILE"
+fi
 WEBUI_USER="${SCRUPLE_WEBUI_USER:-scruple}"
 # Default-empty under `set -u`: with no platform-configured pass (Umbrel)
 # the bare read below would abort the entrypoint (dash: "parameter not set").
