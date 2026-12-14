@@ -12,6 +12,27 @@ strongest first:
 
 ## 0. Get the release key out-of-band
 
+### The s9pk signer (what StartOS's trust prompt shows)
+
+StartOS verifies each s9pk's signature at install/update time and shows the
+signer key fingerprint. History:
+
+| Releases | s9pk signer (SPKI SHA-256) |
+|---|---|
+| v0.1.0 | `yiWWwKB8WMI/hXyEtloPJ/kyoJq11nWYMWs1QPxj/4Q` |
+| v0.1.1 | `hvsxJNuqkYFDOZW5BGUPxvEqlQLALh/LZVCUYUcYSZ8` |
+| v0.1.2 | `hB0bybnlgpbrOXPbn8tfA0rNEA9FR0fl1mEg7BvjJMU` |
+| v0.1.3 | `PgbRzhw6UWZlDbapxX71OGx5iMSS/ddv8JbqUXfDi3c` |
+| v0.1.4+ | single stable key (in CI secrets; fingerprint published here and in each release's notes once read from the first stable build) |
+
+The per-release keys above were a build-infrastructure flaw (issue #2):
+CI generated a throwaway signing key per run. From v0.1.4 one persistent
+key is used. **The v0.1.4 upgrade is the last time you should see a NEW
+signer** — the release notes and the out-of-band anchor note (below) state
+its fingerprint. After that, any change of signer is a red flag.
+
+### The minisign key (detached file signatures)
+
 The release key fingerprint is published in places that are NOT this repo or
 this release page, so a compromised repo/release can't silently swap the key.
 Current fingerprint:
