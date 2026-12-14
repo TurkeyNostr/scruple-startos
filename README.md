@@ -38,7 +38,7 @@
 
 A single container image built from the upstream source, running:
 
-1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface. The web session is password-protected (login is printed to the service log on every start, under `[diag]`) and syncs the clipboard in both directions — highlight text in the GUI and it lands in your browser clipboard.
+1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner with per-block rotating payout addresses), streamed to your browser through StartOS's LAN interface. The web session is password-protected (login is printed to the service log on every start, under `[diag]`, on platforms without an action UI — on StartOS use the "Show web UI credentials" action) and syncs the clipboard in both directions — highlight text in the GUI and it lands in your browser clipboard.
 2. The `scruple` CLI — available inside the container (the GUI embeds the same engine)
 3. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining))
 

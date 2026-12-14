@@ -6,4 +6,4 @@ node_modules/
 .vscode/
 docker-images
 javascript
-ncc-cachestartos/**/*.js
+ncc-cache/

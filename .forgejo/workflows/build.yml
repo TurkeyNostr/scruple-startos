@@ -46,6 +46,11 @@ jobs:
           tar xzf /tmp/minisign.tar.gz -C /tmp
           install -m 0755 /tmp/minisign-linux/x86_64/minisign /usr/local/bin/minisign
           minisign -v
+      - name: Check out the committed public key
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: release.minisign.pub
+          sparse-checkout-cone-mode: false
       - name: Download built s9pk
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.1.8
         with:
@@ -55,24 +60,23 @@ jobs:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
           MINISIGN_PASSPHRASE: ${{ secrets.MINISIGN_PASSPHRASE }}
         run: |
+          # self-verify key taken from the COMMITTED release.minisign.pub, not
+          # hardcoded — the fingerprint can never drift from the repo (audit 8)
+          PUB_KEY=$(sed -n '2p' release.minisign.pub)
+          [ -n "$PUB_KEY" ] || { echo 'release.minisign.pub: key line missing'; exit 1; }
+          # trap: the secret key leaves the runner even if signing fails (audit 8)
+          trap 'rm -f sec.key' EXIT
           printf '%s' "$MINISIGN_SECRET_KEY" | base64 -d > sec.key
           chmod 600 sec.key
           minisign -S -s sec.key -x scruple_x86_64.s9pk.minisig \
             -c 'Scruple release signature (key ID 6DAA307ADFB3A909)' \
             -m scruple_x86_64.s9pk <<< "$MINISIGN_PASSPHRASE"
-          rm -f sec.key
           test -f scruple_x86_64.s9pk.minisig || { echo 'SIGNING FAILED — sig file missing'; exit 1; }
           # self-verify: proves the secret in CI actually matches the
           # committed release.minisign.pub fingerprint
-          minisign -V -P 'U0wJqbPfejCqbaIO3nDkgiJC3E3ZHxTKOrHxb2Q9e4/Jdzry9oRxqWzz' \
+          minisign -V -P "$PUB_KEY" \
             -x scruple_x86_64.s9pk.minisig -m scruple_x86_64.s9pk
-      - name: Upload signature to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG=${GITHUB_REF#refs/tags/}
-          for i in 1 2 3; do
-            gh release upload "$TAG" scruple_x86_64.s9pk.minisig --repo "$GITHUB_REPOSITORY" --clobber && break
-            [ "$i" = 3 ] && exit 1
-            sleep 10
-          done
+      # NOTE (audit 6): this Forgejo mirror signs + self-verifies only. The
+      # signature is distributed on the GitHub release — Forgejo runners can
+      # not reach the gh CLI upload path, and GitHub is the distribution
+      # channel for releases.

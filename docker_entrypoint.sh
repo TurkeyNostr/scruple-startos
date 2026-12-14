@@ -134,11 +134,12 @@ if [ -n "$SCRUPLE_WEBUI_PASS" ]; then
   fi
 fi
 if [ ! -f "$CRED_FILE" ]; then
-  # No env password and no cred file = fresh volume (Umbrel/plain docker —
-  # on StartOS the init phase has already provisioned one into the store,
-  # which arrives here as SCRUPLE_WEBUI_PASS). Generate a strong random
-  # login and print it to the service log — the retrieval surface on
-  # platforms without action UIs. 20 chars of a-z0-9 ≈ 119 bits.
+  # No env password and no cred file = fresh volume (Umbrel/plain docker).
+  # StartOS sets the login through the action UI (setWebuiLogin writes the
+  # root credential file directly); SCRUPLE_WEBUI_PASS from config is no
+  # longer used on StartOS (main.ts passes only webuiUser). Generate a
+  # strong random login and print it to the service log — the retrieval
+  # surface on platforms without action UIs. 20 chars of a-z0-9 ≈ 119 bits.
   WEBUI_PASS="$(head -c 64 /dev/urandom | tr -dc 'a-z0-9' | head -c 20)"
   while [ "${#WEBUI_PASS}" -lt 20 ]; do
     # tr can theoretically under-deliver on a short read; keep drawing.
