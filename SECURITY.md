@@ -2,11 +2,11 @@
 
 ## Reporting a vulnerability
 
-If you find a security vulnerability in this package (the StartOS wrapper: entrypoint, StartOS integration code, CI, or packaging scripts), please report it privately:
-
-**Contact:** forgejo.shawl406@passmail.net
+If you find a security vulnerability in this package (the StartOS wrapper: entrypoint, StartOS integration code, CI, or packaging scripts), please report it privately using **GitHub's private vulnerability reporting**: open this repository on GitHub → **Security** tab → **Report a vulnerability**. Reports there reach the maintainers directly and are visible to no one else.
 
 Please do not open a public GitHub issue for security reports. You can expect an initial response within 7 days. If a fix ships, we will credit reporters by handle on request, or keep the report anonymous on request.
+
+No email contact is published yet; a dedicated security mailbox will be added before the package is distributed through a public registry.
 
 ## Scope
 
