@@ -22,3 +22,54 @@ jobs:
     permissions:
       contents: read
     uses: Start9Labs/start-technologies/.github/workflows/build.yml@eeb5f6a4ee21c917adda5078c2c44c37a504955e
+  # Detached minisign signature over every release s9pk.
+  #
+  # The signing key lives ONLY in repo Actions secrets (MINISIGN_SECRET_KEY,
+  # MINISIGN_PASSPHRASE) — never on a build machine, never in the repo. The
+  # public key is committed at release.minisign.pub and its fingerprint is
+  # anchored out-of-band (signed Nostr note; see RECOVERY.md). Verification
+  # instructions: VERIFY.md.
+  sign:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install minisign 2.0.1 (checksum-pinned)
+        run: |
+          curl -fsSL -o /tmp/minisign.tar.gz https://github.com/jedisct1/minisign/releases/download/2.0.1/minisign-2.0.1-linux.tar.gz
+          echo 'a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d  /tmp/minisign.tar.gz' | sha256sum -c -
+          tar xzf /tmp/minisign.tar.gz -C /tmp
+          install -m 0755 /tmp/minisign-linux/x86_64/minisign /usr/local/bin/minisign
+          minisign -v
+      - name: Download built s9pk
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.1.8
+        with:
+          name: scruple_x86_64.s9pk
+      - name: Sign (and self-verify against the committed public key)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSPHRASE: ${{ secrets.MINISIGN_PASSPHRASE }}
+        run: |
+          printf '%s' "$MINISIGN_SECRET_KEY" | base64 -d > sec.key
+          chmod 600 sec.key
+          minisign -S -s sec.key -x scruple_x86_64.s9pk.minisig \
+            -c 'Scruple release signature (key ID 6DAA307ADFB3A909)' \
+            -m scruple_x86_64.s9pk <<< "$MINISIGN_PASSPHRASE"
+          rm -f sec.key
+          test -f scruple_x86_64.s9pk.minisig || { echo 'SIGNING FAILED — sig file missing'; exit 1; }
+          # self-verify: proves the secret in CI actually matches the
+          # committed release.minisign.pub fingerprint
+          minisign -V -P 'U0wJqbPfejCqbaIO3nDkgiJC3E3ZHxTKOrHxb2Q9e4/Jdzry9oRxqWzz' \
+            -x scruple_x86_64.s9pk.minisig -m scruple_x86_64.s9pk
+      - name: Upload signature to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          for i in 1 2 3; do
+            gh release upload "$TAG" scruple_x86_64.s9pk.minisig --repo "$GITHUB_REPOSITORY" --clobber && break
+            [ "$i" = 3 ] && exit 1
+            sleep 10
+          done
