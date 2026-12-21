@@ -44,7 +44,7 @@ ENV PATH=/root/.cargo/bin:$PATH
 # PR #34, release chores. crypto.rs/types.rs/codec.rs ZERO drift vs v0.0.6;
 # wallet.rs PartialTx changes additive-only (4 MiB cap, sig-count cap,
 # dup-sig-entry rejection, signer-slot caps) — wire format + sighash unchanged.
-ARG SCRUPLE_REF=3a92cb1f1657b0bc10237f4e6d85651565ebb11e
+ARG SCRUPLE_REF=10c44fbd9c0508be8382b29768a9abc59e3dbdec
 RUN git clone https://github.com/scruple-money/scruple /src \
     && cd /src && git checkout "$SCRUPLE_REF"
 
