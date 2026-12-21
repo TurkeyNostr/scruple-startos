@@ -42,6 +42,7 @@ jobs:
     needs: build
     permissions:
       contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - name: Install minisign 2.0.1 (checksum-pinned)
@@ -56,10 +57,21 @@ jobs:
         with:
           sparse-checkout: release.minisign.pub
           sparse-checkout-cone-mode: false
-      - name: Download built s9pk
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.1.8
-        with:
-          name: scruple_x86_64.s9pk
+      - name: Download built s9pk (direct API — actions/download-artifact v4.1.8
+          breaks against the 2026-12 artifact-API Accept-header change; plain
+          GET without Accept works, verified manually)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ART_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            | grep -B2 '"name": "scruple_x86_64.s9pk"' | grep -o '"id": [0-9]*' | head -1 | cut -d' ' -f2)
+          [ -n "$ART_ID" ] || { echo 'scruple_x86_64.s9pk artifact not found'; exit 1; }
+          echo "artifact id: $ART_ID"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" -o artifact.zip
+          unzip -o artifact.zip
+          test -f scruple_x86_64.s9pk || { echo 's9pk missing after unzip'; exit 1; }
       - name: Sign (and self-verify against the committed public key)
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
