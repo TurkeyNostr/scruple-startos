@@ -7,7 +7,7 @@ compromised, or used to publish something we didn't build.
 
 | What | Value |
 |---|---|
-| Scruple release signer (minisign) | `U0wJqbPfejCqbaIO3nDkgiJC3E3ZHxTKOrHxb2Q9e4/Jdzry9oRxqWzz` (ID `6DAA307ADFB3A909`) |
+| Scruple release signer (minisign) | `U0yxattVjiCXH9xyqLbtl5cYli50dNapQKFSn+Tp5Ugu6Hkl8YjqZVun` (ID `1F97208E55DB6AB1`, rotated 2026-12-22) |
 | Where the private key lives | GitHub Actions secrets (`MINISIGN_SECRET_KEY` / `MINISIGN_PASSPHRASE`) on `TurkeyNostr/scruple-startos` — write-only, not on any build machine |
 | Out-of-band anchor | Signed Nostr note from Turkey's **personal** npub `npub1s3n9pc7…` — **LIVE** (see below) |
 | Committed public key | `release.minisign.pub` |

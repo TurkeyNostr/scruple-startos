@@ -38,7 +38,7 @@ this release page, so a compromised repo/release can't silently swap the key.
 Current fingerprint:
 
 ```
-U0wJqbPfejCqbaIO3nDkgiJC3E3ZHxTKOrHxb2Q9e4/Jdzry9oRxqWzz   (key ID 6DAA307ADFB3A909)
+U0yxattVjiCXH9xyqLbtl5cYli50dNapQKFSn+Tp5Ugu6Hkl8YjqZVun   (key ID 1F97208E55DB6AB1, rotated 2026-12-22)
 ```
 
 Compare it against the signed anchor note from Turkey's personal Nostr npub
