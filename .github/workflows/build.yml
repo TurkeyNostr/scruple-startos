@@ -63,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+          ART_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
             | grep -B2 '"name": "scruple_x86_64.s9pk"' | grep -o '"id": [0-9]*' | head -1 | cut -d' ' -f2)
           [ -n "$ART_ID" ] || { echo 'scruple_x86_64.s9pk artifact not found'; exit 1; }
