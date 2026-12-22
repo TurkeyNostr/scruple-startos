@@ -68,20 +68,27 @@ jobs:
             | grep -B2 '"name": "scruple_x86_64.s9pk"' | grep -o '"id": [0-9]*' | head -1 | cut -d' ' -f2)
           [ -n "$ART_ID" ] || { echo 'scruple_x86_64.s9pk artifact not found'; exit 1; }
           echo "artifact id: $ART_ID"
-          # retry + validate: a fresh artifact can be served truncated while the
-          # artifact service finalizes it (observed 2026-12-21: 200 + short body)
-          OK=""
-          for i in 1 2 3 4 5 6; do
-            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" -o artifact.zip
-            if unzip -t artifact.zip > /dev/null 2>&1; then OK=yes; break; fi
-            echo "attempt $i: artifact.zip incomplete, retrying in 30s"
-            rm -f artifact.zip
-            sleep 30
-          done
-          [ "$OK" = yes ] || { echo 'artifact download kept failing validation'; exit 1; }
-          unzip -o artifact.zip
-          test -f scruple_x86_64.s9pk || { echo 's9pk missing after unzip'; exit 1; }
+          # 2026-12 artifact API: single-file artifacts are served RAW (s9pk
+          # magic 3b3b), no zip wrapper — detect and handle both shapes
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" -o artifact.zip
+          if [ "$(head -c 2 artifact.zip)" = ';;' ]; then
+            echo 'artifact served raw (s9pk magic detected) — no zip wrapper'
+            mv artifact.zip scruple_x86_64.s9pk
+          else
+            OK=""
+            for i in 1 2 3 4 5 6; do
+              if unzip -t artifact.zip > /dev/null 2>&1; then OK=yes; break; fi
+              echo "attempt $i: artifact.zip incomplete, retrying in 30s"
+              rm -f artifact.zip
+              sleep 30
+              curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" -o artifact.zip
+            done
+            [ "$OK" = yes ] || { echo 'artifact download kept failing validation'; exit 1; }
+            unzip -o artifact.zip
+          fi
+          test -f scruple_x86_64.s9pk || { echo 's9pk missing after extraction'; exit 1; }
       - name: Sign (and self-verify against the committed public key)
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
