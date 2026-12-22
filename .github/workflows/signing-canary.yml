@@ -1,0 +1,49 @@
+# Monthly signing canary: proves the CI vault's minisign secret key still
+# matches the committed release.minisign.pub WITHOUT waiting for a release.
+# Catching drift here instead of at the next tag turns a 9-day blind spot
+# (the 2026-12-22 rotation incident) into a 30-day-max one.
+# Failure mode it detects: MINISIGN_SECRET_KEY / MINISIGN_PASSPHRASE no
+# longer decrypt/verify against release.minisign.pub ("Wrong password for
+# that key" or verification failure) — i.e. exactly the drift that broke
+# the v0.1.4 sign job.
+name: Signing canary
+'on':
+  workflow_dispatch: null
+  schedule:
+    # 1st of every month, 06:20 UTC
+    - cron: '20 6 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install minisign 2.0.1 (checksum-pinned)
+        run: |
+          curl -fsSL -o /tmp/minisign.tar.gz https://github.com/jedisct1/minisign/releases/download/2.0.1/minisign-2.0.1-linux.tar.gz
+          echo 'a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d  /tmp/minisign.tar.gz' | sha256sum -c -
+          tar xzf /tmp/minisign.tar.gz -C /tmp
+          install -m 0755 /tmp/minisign-linux/x86_64/minisign /usr/local/bin/minisign
+
+      - name: Check out the committed public key
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: release.minisign.pub
+          sparse-checkout-cone-mode: false
+
+      - name: Round-trip sign + verify against the committed public key
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSPHRASE: ${{ secrets.MINISIGN_PASSPHRASE }}
+        run: |
+          echo "canary $(date -u +%Y-%m-%dT%H:%M:%SZ)" > canary.txt
+          printf '%s' "$MINISIGN_SECRET_KEY" | base64 -d > sec.key
+          chmod 600 sec.key
+          trap 'rm -f sec.key' EXIT
+          minisign -S -s sec.key -x canary.txt.minisig \
+            -c 'Monthly signing canary' -m canary.txt <<< "$MINISIGN_PASSPHRASE"
+          minisign -V -P "$(sed -n '2p' release.minisign.pub)" \
+            -x canary.txt.minisig -m canary.txt
+          echo 'CANARY GREEN: CI secret key matches release.minisign.pub'

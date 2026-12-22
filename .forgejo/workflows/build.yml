@@ -69,7 +69,7 @@ jobs:
           printf '%s' "$MINISIGN_SECRET_KEY" | base64 -d > sec.key
           chmod 600 sec.key
           minisign -S -s sec.key -x scruple_x86_64.s9pk.minisig \
-            -c 'Scruple release signature (key ID 6DAA307ADFB3A909)' \
+            -c 'Scruple release signature (key ID 1F97208E55DB6AB1)' \
             -m scruple_x86_64.s9pk <<< "$MINISIGN_PASSPHRASE"
           test -f scruple_x86_64.s9pk.minisig || { echo 'SIGNING FAILED — sig file missing'; exit 1; }
           # self-verify: proves the secret in CI actually matches the
